@@ -4,12 +4,30 @@ import { Mail, MessageSquare, Send, CheckCircle } from 'lucide-react';
 
 export default function ContactPage() {
   const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    // Phase 2: wire to backend email service
-    setSent(true);
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to send message');
+      }
+      setSent(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (sent) {
@@ -81,8 +99,13 @@ export default function ContactPage() {
             <textarea id="contact-message" required rows={5} className="input-field resize-none" value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Tell us more..." />
           </div>
-          <button type="submit" id="contact-submit" className="btn-primary w-full justify-center">
-            Send message <Send className="w-4 h-4" />
+          {error && (
+            <div className="p-3 rounded-lg text-xs font-semibold bg-red-500/10 border border-red-500/30 text-red-400">
+              {error}
+            </div>
+          )}
+          <button type="submit" id="contact-submit" disabled={loading} className="btn-primary w-full justify-center">
+            {loading ? 'Sending...' : 'Send message'} <Send className="w-4 h-4" />
           </button>
         </form>
       </div>

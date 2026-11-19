@@ -1,6 +1,6 @@
 'use strict';
 
-const { PDFDocument, rgb, degrees, StandardFonts } = require('pdf-lib');
+const { PDFDocument, rgb, degrees, StandardFonts, PDFName, PDFRawStream, PDFNumber } = require('pdf-lib');
 const pdfParse = require('pdf-parse');
 const fs = require('fs');
 const path = require('path');
@@ -614,10 +614,32 @@ function parsePageRanges(rangesStr, totalPages) {
  * Removes orphan objects, deflates streams, and compacts cross-reference tables
  */
 async function compressPdf(input, options = {}) {
-  const bytes = Buffer.isBuffer(input) ? input : fs.readFileSync(input);
+  const bytes = input instanceof Uint8Array ? Buffer.from(input) : (typeof input === 'string' ? fs.readFileSync(input) : input);
   const originalSize = bytes.length;
 
   const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+
+  // Downsample embedded JPEG images to reduce PDF file size
+  try {
+    for (const [, obj] of srcDoc.context.enumerateIndirectObjects()) {
+      if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of('Subtype')) === PDFName.of('Image')) {
+        const filter = obj.dict.get(PDFName.of('Filter'));
+        const filterName = filter?.encodedName || filter?.name;
+        if (filterName === '/DCTDecode' || filterName === 'DCTDecode') {
+          try {
+            const downsampled = await sharp(obj.contents)
+              .jpeg({ quality: options.quality ? Math.max(20, Math.min(85, parseInt(options.quality, 10))) : 60, mozjpeg: true })
+              .toBuffer();
+            if (downsampled.length < obj.contents.length) {
+              obj.contents = new Uint8Array(downsampled);
+              obj.dict.set(PDFName.of('Length'), PDFNumber.of(downsampled.length));
+            }
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (_) {}
+
   const compressedDoc = await PDFDocument.create();
   const pageIndices = srcDoc.getPageIndices();
   const copiedPages = await compressedDoc.copyPages(srcDoc, pageIndices);
@@ -640,6 +662,22 @@ async function compressPdf(input, options = {}) {
     savingsBytes: savings,
     savingsPercent: `${savingsPercent}%`,
   };
+}
+
+/**
+ * 12b. Repair Damaged PDF Documents (Reconstruct xref tables, object streams, and page catalog)
+ */
+async function repairPdf(input) {
+  const bytes = input instanceof Uint8Array ? Buffer.from(input) : (typeof input === 'string' ? fs.readFileSync(input) : input);
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const repairedDoc = await PDFDocument.create();
+  const pageIndices = doc.getPageIndices();
+  if (pageIndices.length > 0) {
+    const copiedPages = await repairedDoc.copyPages(doc, pageIndices);
+    copiedPages.forEach((page) => repairedDoc.addPage(page));
+  }
+  const repairedBytes = await repairedDoc.save({ useObjectStreams: false });
+  return Buffer.from(repairedBytes);
 }
 
 /**
@@ -754,9 +792,16 @@ async function ocrDocument(input, options = {}) {
   if (isPdf) {
     try {
       const extracted = await extractTextFromPdf(imageBuffer);
-      const text = extracted.text && extracted.text.trim().length > 0
-        ? extracted.text
-        : 'Document text extraction complete.';
+      const text = extracted.text ? extracted.text.trim() : '';
+      if (!text) {
+        return {
+          text: '',
+          confidence: 0,
+          statistics: { characterCount: 0, wordCount: 0, lines: 0 },
+          method: 'pdf-digital-layer',
+          notice: 'No selectable digital text layer found in this PDF document. For scanned image documents, please upload as PNG, JPG, or TIFF for optical character recognition.',
+        };
+      }
       const words = text ? text.split(/\s+/).filter(Boolean) : [];
       const lines = text ? text.split('\n').filter((l) => l.trim().length > 0) : [];
       return {
@@ -771,10 +816,11 @@ async function ocrDocument(input, options = {}) {
       };
     } catch (err) {
       return {
-        text: 'Document processed.',
-        confidence: 85,
-        statistics: { characterCount: 19, wordCount: 2, lines: 1 },
-        method: 'pdf-fallback',
+        text: '',
+        confidence: 0,
+        statistics: { characterCount: 0, wordCount: 0, lines: 0 },
+        method: 'pdf-error',
+        error: err.message,
       };
     }
   }
@@ -881,6 +927,7 @@ module.exports = {
   comparePdfs,
   parsePageRanges,
   compressPdf,
+  repairPdf,
   pdfToWord,
   wordToPdf,
   ocrDocument,

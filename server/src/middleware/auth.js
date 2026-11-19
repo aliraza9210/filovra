@@ -18,14 +18,11 @@ async function authenticate(req, res, next) {
 
     const secret = process.env.JWT_SECRET;
     if (!secret) {
-      if (process.env.NODE_ENV === 'production') {
-        return sendError(res, 'Authentication system misconfigured', 500);
-      }
+      return sendError(res, 'Authentication system misconfigured: JWT_SECRET missing', 500);
     }
-    const verifiedSecret = secret || 'dev_jwt_secret_change_in_production_32char';
     let decoded;
     try {
-      decoded = jwt.verify(token, verifiedSecret);
+      decoded = jwt.verify(token, secret);
     } catch (jwtErr) {
       if (jwtErr.name === 'TokenExpiredError') {
         return sendError(res, 'Session token has expired', 401);
@@ -53,6 +50,46 @@ async function authenticate(req, res, next) {
 }
 
 /**
+ * Optional authentication: attaches req.user if a valid token is provided,
+ * otherwise proceeds as anonymous without error.
+ */
+async function optionalAuthenticate(req, res, next) {
+  try {
+    let token = req.cookies?.pixelforge_token;
+    if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+      token = req.headers.authorization.split(' ')[1];
+    }
+    if (!token) return next();
+
+    const secret = process.env.JWT_SECRET;
+    if (!secret) return next();
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, secret);
+    } catch (_) {
+      return next();
+    }
+
+    if (!decoded?.id || !mongoose.Types.ObjectId.isValid(decoded.id)) {
+      return next();
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return next();
+    }
+
+    const user = await User.findById(decoded.id).select('-password');
+    if (user && user.status === 'active') {
+      req.user = user;
+    }
+    next();
+  } catch (_) {
+    next();
+  }
+}
+
+/**
  * Role-based authorization middleware factory.
  * @param {...string} roles - Allowed roles.
  */
@@ -66,4 +103,4 @@ function authorize(...roles) {
   };
 }
 
-module.exports = { authenticate, authorize };
+module.exports = { authenticate, optionalAuthenticate, authorize };

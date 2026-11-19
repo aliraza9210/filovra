@@ -5,12 +5,18 @@
  * Throws a descriptive Error if production requirements are violated.
  */
 function validateEnv() {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret || typeof jwtSecret !== 'string' || jwtSecret.trim().length === 0) {
+    throw new Error(
+      'FATAL SECURITY ERROR: JWT_SECRET must be configured and non-empty in all environments.'
+    );
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // In production, enforce mandatory secrets and disallow insecure/dev fallback values
   if (isProduction) {
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret || typeof jwtSecret !== 'string' || jwtSecret.trim().length < 32) {
+    if (jwtSecret.trim().length < 32) {
       throw new Error(
         'FATAL SECURITY ERROR: JWT_SECRET must be set and contain at least 32 characters in production.'
       );

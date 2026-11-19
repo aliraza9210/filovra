@@ -222,13 +222,32 @@ async function processImage(req, res) {
         mimeType = 'image/jpeg';
         break;
       }
-      case 'svg-to-png':
-      case 'image-to-ico':
-      case 'transparent-png':
-      case 'remove-white-bg': {
+      case 'svg-to-png': {
         resultBuffer = await imageService.convertAndCompress(file.path, {
           format: 'png',
           quality: 95,
+        });
+        outExt = 'png';
+        mimeType = 'image/png';
+        break;
+      }
+      case 'image-to-ico': {
+        const pngBuf = await sharp(file.path)
+          .resize({ width: 256, height: 256, fit: 'inside', withoutEnlargement: true })
+          .png()
+          .toBuffer();
+        const pngToIcoModule = await import('png-to-ico');
+        const pngToIcoFn = pngToIcoModule.default || pngToIcoModule;
+        resultBuffer = await pngToIcoFn(pngBuf);
+        outExt = 'ico';
+        mimeType = 'image/x-icon';
+        break;
+      }
+      case 'transparent-png':
+      case 'remove-white-bg': {
+        resultBuffer = await imageService.removeBackground(file.path, {
+          targetColor: toolId === 'remove-white-bg' ? '#ffffff' : null,
+          tolerance: options.tolerance ? parseInt(options.tolerance, 10) : 35,
         });
         outExt = 'png';
         mimeType = 'image/png';
@@ -321,18 +340,24 @@ async function processImage(req, res) {
       case 'compress-png': {
         resultBuffer = await imageService.convertAndCompress(file.path, {
           format: 'png',
-          quality: options.quality || 80,
+          compressionLevel: 9,
+          lossless: true,
         });
         outExt = 'png';
         mimeType = 'image/png';
         break;
       }
-      case 'compress-to-size-kb':
       case 'compress-gif': {
-        resultBuffer = await imageService.convertAndCompress(file.path, {
-          format: 'jpeg',
-          quality: options.quality || 60,
-        });
+        resultBuffer = await sharp(file.path, { animated: true })
+          .gif({ colours: 128, effort: 7 })
+          .toBuffer();
+        outExt = 'gif';
+        mimeType = 'image/gif';
+        break;
+      }
+      case 'compress-to-size-kb': {
+        const targetKb = options.targetKb || options.targetSize || 100;
+        resultBuffer = await imageService.compressToTargetSize(file.path, { targetKb });
         outExt = 'jpg';
         mimeType = 'image/jpeg';
         break;
@@ -394,13 +419,38 @@ async function processImage(req, res) {
         break;
       }
       case 'increase-image-size-kb': {
-        const targetKb = parseInt(options.targetKb, 10) || 500;
+        const targetKb = Math.max(10, parseInt(options.targetKb || options.targetSize, 10) || 500);
         const targetBytes = targetKb * 1024;
+        const meta = await sharp(file.path).metadata();
+        let currentWidth = meta.width || 800;
         let buf = await sharp(file.path).jpeg({ quality: 100, chromaSubsampling: '4:4:4' }).toBuffer();
+
+        // Upscale dimensions proportionally if smaller than requested target
+        while (buf.length < targetBytes * 0.9 && currentWidth < 8000) {
+          const factor = Math.min(2.5, Math.sqrt(targetBytes / buf.length));
+          currentWidth = Math.round(currentWidth * factor);
+          buf = await sharp(file.path)
+            .resize({ width: currentWidth, kernel: 'lanczos3' })
+            .jpeg({ quality: 100, chromaSubsampling: '4:4:4' })
+            .toBuffer();
+        }
+
+        // If still under targetBytes, embed standard valid JPEG COM metadata segment (no corrupt null bytes)
         if (buf.length < targetBytes) {
-          const padLength = targetBytes - buf.length;
-          const padding = Buffer.alloc(padLength, 0);
-          buf = Buffer.concat([buf, padding]);
+          const needed = targetBytes - buf.length;
+          const commentLength = Math.min(65535, needed);
+          if (commentLength > 4) {
+            const commentHeader = Buffer.alloc(4);
+            commentHeader[0] = 0xFF;
+            commentHeader[1] = 0xFE;
+            commentHeader.writeUInt16BE(commentLength - 2, 2);
+            const commentPayload = Buffer.alloc(commentLength - 4, 0x20); // space padding
+            const comSegment = Buffer.concat([commentHeader, commentPayload]);
+
+            if (buf[0] === 0xFF && buf[1] === 0xD8) {
+              buf = Buffer.concat([buf.slice(0, 2), comSegment, buf.slice(2)]);
+            }
+          }
         }
         resultBuffer = buf;
         outExt = 'jpg';
@@ -614,7 +664,7 @@ async function processPdf(req, res) {
         break;
       }
       case 'repair-pdf': {
-        resultBuffer = fs.readFileSync(files[0].path);
+        resultBuffer = await pdfService.repairPdf(files[0].path);
         outName = `repaired_${files[0].originalname}`;
         break;
       }

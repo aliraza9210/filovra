@@ -1,0 +1,55 @@
+name: CI / Quality Assurance Pipeline
+
+on:
+  push:
+    branches: [main, 'fix/**', 'feat/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  server-tests:
+    name: Backend Jest Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        run: cd server && npm ci
+
+      - name: Run Jest test suite
+        run: cd server && npm test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci_test_jwt_secret_must_be_configured_32_chars_long
+          COOKIE_SECRET: ci_test_cookie_secret_at_least_32_characters
+
+  client-tests:
+    name: Frontend Vitest & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        run: cd client && npm ci
+
+      - name: Run Vitest client tests
+        run: cd client && npm test
+
+      - name: Verify production Vite build
+        run: cd client && npm run build

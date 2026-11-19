@@ -424,6 +424,7 @@ export default function ToolWorkspaceRunner({ tool }) {
           method: 'POST',
           body: formData,
           signal: controller.signal,
+          credentials: 'include',
         });
       } catch (fetchErr) {
         if (fetchErr.name === 'AbortError') {
@@ -850,6 +851,30 @@ export default function ToolWorkspaceRunner({ tool }) {
               </div>
             )}
 
+            {/* Straighten / Rotate by Angle */}
+            {tool.id === 'straighten-image' && (
+              <div className="space-y-3">
+                <div className="flex justify-between text-xs">
+                  <span className="font-semibold text-muted">Deskew Angle (Degrees)</span>
+                  <span className="text-lime-400 font-mono font-bold">{options.angle || 0}°</span>
+                </div>
+                <input
+                  type="range"
+                  min="-45"
+                  max="45"
+                  step="0.5"
+                  value={options.angle || 0}
+                  onChange={(e) => setOptions({ ...options, angle: parseFloat(e.target.value) || 0 })}
+                  className="w-full accent-lime-400"
+                />
+                <div className="flex justify-between text-[11px] text-muted">
+                  <span>-45° (Tilt Left)</span>
+                  <span>0° (Straighten)</span>
+                  <span>+45° (Tilt Right)</span>
+                </div>
+              </div>
+            )}
+
             {/* Watermark */}
             {['watermark-image', 'add-watermark-pdf'].includes(tool.id) && (
               <div className="grid sm:grid-cols-3 gap-4">
@@ -877,8 +902,8 @@ export default function ToolWorkspaceRunner({ tool }) {
               </div>
             )}
 
-            {/* Remove Background Settings */}
-            {['remove-background', 'transparent-png', 'remove-white-bg'].includes(tool.id) && (
+            {/* Remove Background Settings for Manual Alpha Extraction */}
+            {['transparent-png', 'remove-white-bg'].includes(tool.id) && (
               <div className="space-y-4">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
@@ -947,6 +972,19 @@ export default function ToolWorkspaceRunner({ tool }) {
                   <p className="text-[11px] text-muted mt-2 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-lime-400 shrink-0" />
                     Subject facial protection active: Boundary flood-fill preserves inner face, eyes, and beard details.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* AI Neural Background Removal Notice */}
+            {tool.id === 'remove-background' && (
+              <div className="p-4 rounded-xl bg-lime-400/5 border border-lime-400/20 text-xs text-muted flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-lime-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-lime-400 mb-0.5">In-Browser AI Neural Segmentation</p>
+                  <p>
+                    Full edge-aware segmentation runs privately on your device. Hair, portraits, animals, and complex product edges are automatically extracted without needing color tolerance tuning.
                   </p>
                 </div>
               </div>
@@ -1170,6 +1208,43 @@ export default function ToolWorkspaceRunner({ tool }) {
                     onChange={(e) => setOptions({ ...options, quality: e.target.value })}
                     className="w-full accent-lime-400"
                   />
+                </div>
+              </div>
+            )}
+
+            {/* Target Size in KB (Compress to Size & Increase Image Size) */}
+            {['compress-to-size-kb', 'increase-image-size-kb'].includes(tool.id) && (
+              <div className="space-y-3">
+                <label className="text-xs font-semibold text-muted block mb-1">
+                  Target File Size (KB)
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="number"
+                    min="10"
+                    max="50000"
+                    value={options.targetKb || (tool.id === 'increase-image-size-kb' ? 500 : 100)}
+                    onChange={(e) => setOptions({ ...options, targetKb: Math.max(10, parseInt(e.target.value, 10) || 10) })}
+                    className="input-field w-36 text-sm"
+                    placeholder="100"
+                  />
+                  <span className="text-sm font-semibold text-muted">KB</span>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(tool.id === 'increase-image-size-kb' ? [200, 500, 1000, 2048] : [50, 100, 200, 500]).map((kb) => (
+                    <button
+                      key={kb}
+                      type="button"
+                      onClick={() => setOptions({ ...options, targetKb: kb })}
+                      className={`btn-secondary text-xs py-1 px-3 ${
+                        (options.targetKb || (tool.id === 'increase-image-size-kb' ? 500 : 100)) === kb
+                          ? 'border-lime-400 text-lime-400 bg-lime-400/10'
+                          : ''
+                      }`}
+                    >
+                      {kb >= 1024 ? `${kb / 1024} MB` : `${kb} KB`}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}

@@ -1,5 +1,6 @@
 'use strict';
 
+require('dotenv').config();
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
@@ -14,6 +15,7 @@ const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/user');
 const toolRoutes = require('./routes/tools');
 const healthRoutes = require('./routes/health');
+const contactRoutes = require('./routes/contact');
 const processRoutes = require('./routes/process');
 
 const app = express();
@@ -113,6 +115,7 @@ app.use('/api/health', healthRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/tools', toolRoutes);
+app.use('/api/contact', contactRoutes);
 app.use('/api/process', processRoutes);
 
 // ─── Error Handling ───────────────────────────────────────────────────────────

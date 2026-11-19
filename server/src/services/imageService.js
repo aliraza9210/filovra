@@ -145,7 +145,7 @@ async function addWatermark(input, { text = 'PixelForge', fontSize = 36, color =
 /**
  * 5. Format Conversion & Compression
  */
-async function convertAndCompress(input, { format = 'webp', quality = 85, lossless = false }) {
+async function convertAndCompress(input, { format = 'webp', quality = 85, lossless = false, compressionLevel = null } = {}) {
   const instance = getSharp(input);
   const q = Math.max(1, Math.min(100, parseInt(quality, 10) || 85));
 
@@ -156,6 +156,9 @@ async function convertAndCompress(input, { format = 'webp', quality = 85, lossle
     case 'jpeg':
       return instance.jpeg({ quality: q, mozjpeg: true }).toBuffer();
     case 'png':
+      if (lossless || compressionLevel === 9) {
+        return instance.png({ compressionLevel: 9, effort: 10 }).toBuffer();
+      }
       return instance.png({ quality: q, compressionLevel: 8 }).toBuffer();
     case 'webp':
       return instance.webp({ quality: q, lossless: Boolean(lossless) }).toBuffer();
@@ -168,6 +171,47 @@ async function convertAndCompress(input, { format = 'webp', quality = 85, lossle
     default:
       return instance.toFormat(target, { quality: q }).toBuffer();
   }
+}
+
+/**
+ * 5b. Compress to Target Size in Kilobytes (Iterative binary search)
+ */
+async function compressToTargetSize(input, { targetKb = 100 } = {}) {
+  const targetBytes = Math.max(10, parseInt(targetKb, 10) || 100) * 1024;
+  let minQ = 5;
+  let maxQ = 95;
+  let bestBuffer = null;
+  let bestDiff = Infinity;
+
+  const instance = getSharp(input);
+  const meta = await instance.metadata();
+  let currentWidth = meta.width;
+
+  for (let iter = 0; iter < 7; iter++) {
+    const q = Math.round((minQ + maxQ) / 2);
+    let pipeline = getSharp(input);
+    if (currentWidth && currentWidth < meta.width) {
+      pipeline = pipeline.resize({ width: currentWidth });
+    }
+    const buf = await pipeline.jpeg({ quality: q, mozjpeg: true }).toBuffer();
+    const diff = buf.length - targetBytes;
+    if (Math.abs(diff) < bestDiff) {
+      bestDiff = Math.abs(diff);
+      bestBuffer = buf;
+    }
+    if (buf.length > targetBytes) {
+      maxQ = q - 1;
+      if (minQ >= maxQ && buf.length > targetBytes * 1.15 && currentWidth > 200) {
+        currentWidth = Math.round(currentWidth * 0.85);
+        minQ = 15;
+        maxQ = 90;
+      }
+    } else {
+      minQ = q + 1;
+    }
+    if (minQ > maxQ) break;
+  }
+  return bestBuffer || await getSharp(input).jpeg({ quality: 50 }).toBuffer();
 }
 
 /**
@@ -567,6 +611,7 @@ module.exports = {
   rotateFlip,
   addWatermark,
   convertAndCompress,
+  compressToTargetSize,
   applyEffects,
   changeBackground,
   removeBackground,
