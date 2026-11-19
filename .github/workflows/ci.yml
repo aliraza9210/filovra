@@ -53,3 +53,4 @@ jobs:
 
       - name: Verify production Vite build
         run: cd client && npm run build
+
