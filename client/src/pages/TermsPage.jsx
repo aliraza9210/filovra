@@ -20,15 +20,15 @@ export default function TermsPage() {
 
         <div className="card-depth p-8">
           <Section title="1. Acceptance of Terms">
-            <p>By accessing or using PixelForge, you agree to be bound by these Terms of Service. If you do not agree, do not use our services.</p>
+            <p>By accessing or using Filovra, you agree to be bound by these Terms of Service. If you do not agree, do not use our services.</p>
           </Section>
 
           <Section title="2. Description of Service">
-            <p>PixelForge provides web-based image and document processing tools. We reserve the right to modify, suspend, or discontinue any feature at any time with reasonable notice.</p>
+            <p>Filovra provides web-based image and document processing tools. We reserve the right to modify, suspend, or discontinue any feature at any time with reasonable notice.</p>
           </Section>
 
           <Section title="3. Acceptable Use">
-            <p>You agree not to use PixelForge to:</p>
+            <p>You agree not to use Filovra to:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>Upload content that violates intellectual property rights</li>
               <li>Upload content that is illegal, harmful, or offensive</li>
@@ -39,12 +39,12 @@ export default function TermsPage() {
           </Section>
 
           <Section title="4. Intellectual Property">
-            <p>You retain full ownership of any files you upload to PixelForge. By uploading, you grant us a limited, temporary license solely to process your files as instructed by you.</p>
-            <p>The PixelForge name, logo, software, and interfaces are the intellectual property of PixelForge and may not be reproduced without written permission.</p>
+            <p>You retain full ownership of any files you upload to Filovra. By uploading, you grant us a limited, temporary license solely to process your files as instructed by you.</p>
+            <p>The Filovra name, logo, software, and interfaces are the intellectual property of Filovra and may not be reproduced without written permission.</p>
           </Section>
 
           <Section title="5. Limitation of Liability">
-            <p>PixelForge is provided "as is" without warranties of any kind. We are not liable for any indirect, incidental, or consequential damages arising from your use of the service.</p>
+            <p>Filovra is provided "as is" without warranties of any kind. We are not liable for any indirect, incidental, or consequential damages arising from your use of the service.</p>
             <p>We strongly recommend maintaining your own backups of important files before processing them.</p>
           </Section>
 
@@ -53,11 +53,11 @@ export default function TermsPage() {
           </Section>
 
           <Section title="7. Changes to Terms">
-            <p>We may update these terms from time to time. Continued use of PixelForge after changes constitutes acceptance of the new terms.</p>
+            <p>We may update these terms from time to time. Continued use of Filovra after changes constitutes acceptance of the new terms.</p>
           </Section>
 
           <Section title="8. Contact">
-            <p>Questions about these terms: <strong style={{ color: 'var(--text-primary)' }}>legal@pixelforge.io</strong></p>
+            <p>Questions about these terms: <strong style={{ color: 'var(--text-primary)' }}>legal@filovra.com</strong></p>
           </Section>
         </div>
       </div>

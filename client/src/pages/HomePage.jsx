@@ -127,7 +127,7 @@ function HeroSection() {
           style={{ color: 'var(--text-muted)' }}
           variants={fadeUp} initial="hidden" animate="visible" custom={2}
         >
-          PixelForge is an intelligent spatial platform for image and PDF processing.
+          Filovra is an intelligent spatial platform for image and PDF processing.
           Compress, convert, enhance, and extract insights with native precision and zero compromise on data privacy.
         </motion.p>
 
@@ -447,7 +447,7 @@ function SecuritySection() {
       <SectionHeader
         eyebrow="Enterprise Trust"
         title="Engineered for Extreme Privacy & Speed"
-        subtitle="PixelForge is built on zero-trust principles: verified file signatures, sandboxed temp stores, and instant disposal."
+        subtitle="Filovra is built on zero-trust principles: verified file signatures, sandboxed temp stores, and instant disposal."
       />
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {features.map((f, i) => (
@@ -486,10 +486,10 @@ function SecuritySection() {
 // ─── FAQ Section ──────────────────────────────────────────────────────────────
 const FAQS = [
   { q: 'Are my files secure and private?', a: 'Yes. Every uploaded file is processed in memory or ephemeral sandboxes, verified via binary magic bytes, and automatically purged after 60 minutes. No file data is ever retained or sold.' },
-  { q: 'Do I need an account to use PixelForge?', a: 'No. All core image and PDF tools are completely free to use without registration. Creating an account gives you higher batch limits and file activity history.' },
+  { q: 'Do I need an account to use Filovra?', a: 'No. All core image and PDF tools are completely free to use without registration. Creating an account gives you higher batch limits and file activity history.' },
   { q: 'What is the maximum file size limit?', a: 'Standard file sizes up to 35MB are supported per conversion, with aggregate batch uploads up to 100MB.' },
-  { q: 'How does background removal work?', a: 'PixelForge uses an edge-detecting alpha matte algorithm that protects facial features and hair contours while erasing solid, gradients, or custom-keyed backdrops.' },
-  { q: 'Is there a light theme available?', a: 'Yes! PixelForge features two distinct, hand-crafted spatial themes: Jet Black + Cerulean + Neon Rose for Dark Mode, and Ice Silver + Deep Aubergine + Marigold for Light Mode.' },
+  { q: 'How does background removal work?', a: 'Filovra uses an edge-detecting alpha matte algorithm that protects facial features and hair contours while erasing solid, gradients, or custom-keyed backdrops.' },
+  { q: 'Is there a light theme available?', a: 'Yes! Filovra features two distinct, hand-crafted spatial themes: Jet Black + Cerulean + Neon Rose for Dark Mode, and Ice Silver + Deep Aubergine + Marigold for Light Mode.' },
 ];
 
 function FAQ() {
@@ -540,7 +540,7 @@ function FinalCTA() {
     <section className="py-24 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto text-center card-depth p-10 sm:p-14 relative overflow-hidden">
         <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-          <h2 className="section-heading mb-4">Start Creating with PixelForge Today</h2>
+          <h2 className="section-heading mb-4">Start Creating with Filovra Today</h2>
           <p className="text-base mb-8 max-w-xl mx-auto" style={{ color: 'var(--text-muted)' }}>
             Elevate your media and document workflow with next-generation spatial tools.
           </p>

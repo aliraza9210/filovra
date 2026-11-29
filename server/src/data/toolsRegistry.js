@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Central PixelForge tools registry.
+ * Central Filovra tools registry.
  * Single source of truth on the server side.
  */
 

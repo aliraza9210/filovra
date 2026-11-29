@@ -20,7 +20,7 @@ async function generateSamplePng() {
     .toBuffer();
 }
 
-async function generateSamplePdf(text = 'Hello PixelForge World') {
+async function generateSamplePdf(text = 'Hello Filovra World') {
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([400, 400]);
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -34,8 +34,8 @@ async function testAll() {
   const results = [];
 
   const samplePng = await generateSamplePng();
-  const samplePdf = await generateSamplePdf('Page 1 of PixelForge Document');
-  const samplePdf2 = await generateSamplePdf('Page 2 of PixelForge Document');
+  const samplePdf = await generateSamplePdf('Page 1 of Filovra Document');
+  const samplePdf2 = await generateSamplePdf('Page 2 of Filovra Document');
 
   // Helper for multipart POST
   async function testImageTool(toolId, fields = {}) {
@@ -65,7 +65,7 @@ async function testAll() {
   await testImageTool('crop-image', { width: '100', height: '100', left: '10', top: '10' });
   await testImageTool('resize-image', { width: '150', height: '150' });
   await testImageTool('rotate-image', { angle: '90' });
-  await testImageTool('watermark-image', { text: 'PixelForge Test' });
+  await testImageTool('watermark-image', { text: 'Filovra Test' });
   await testImageTool('compress-image', { quality: '75', format: 'webp' });
   await testImageTool('convert-image', { format: 'jpeg' });
   await testImageTool('jpg-to-png');
@@ -187,7 +187,7 @@ async function testAll() {
   // text-to-pdf
   try {
     const textForm = new FormData();
-    textForm.append('text', 'PixelForge Text to PDF Automated Test Document');
+    textForm.append('text', 'Filovra Text to PDF Automated Test Document');
     const textRes = await fetch(`${API_BASE}/pdf/text-to-pdf`, { method: 'POST', body: textForm });
     const textData = await textRes.json();
     if (textRes.ok && textData.success) {
@@ -253,7 +253,7 @@ async function testAll() {
 
   try {
     const qrcodeModule = require(path.join(__dirname, '../../client/node_modules/qrcode'));
-    const qrDataUrl = await qrcodeModule.toDataURL('https://pixelforge.dev');
+    const qrDataUrl = await qrcodeModule.toDataURL('https://filovra.dev');
     if (qrDataUrl && qrDataUrl.startsWith('data:image/png;base64,')) {
       results.push({ toolId: 'qr-code-generator', status: 'PASSED', type: 'generators', details: `Generated QR Code Data URL (${qrDataUrl.length} chars)` });
     }

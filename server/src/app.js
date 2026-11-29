@@ -61,8 +61,8 @@ const defaultOrigins = [
   'http://127.0.0.1:5173',
   'http://localhost:4173',
   'http://127.0.0.1:4173',
-  'https://pixelforge.io',
-  'https://www.pixelforge.io',
+  'https://filovra.com',
+  'https://www.filovra.com',
 ];
 
 const allowedOrigins = [...new Set([...envOrigins, ...defaultOrigins])];
@@ -74,9 +74,9 @@ app.use(
       if (allowedOrigins.includes(origin)) return callback(null, true);
       try {
         const url = new URL(origin);
-        // Only allow standard web protocols and strict pixelforge.io or its subdomains
+        // Only allow standard web protocols and strict filovra.com or its subdomains
         if (url.protocol === 'https:' || url.protocol === 'http:') {
-          if (url.hostname === 'pixelforge.io' || url.hostname.endsWith('.pixelforge.io')) {
+          if (url.hostname === 'filovra.com' || url.hostname.endsWith('.filovra.com')) {
             return callback(null, true);
           }
         }

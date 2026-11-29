@@ -28,7 +28,7 @@ function setCookieAndRespond(res, user, statusCode, message) {
   const token = signToken(user._id);
   const isProduction = process.env.NODE_ENV === 'production';
 
-  res.cookie('pixelforge_token', token, {
+  res.cookie('filovra_token', token, {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? 'strict' : 'lax',
@@ -156,7 +156,7 @@ async function logout(req, res) {
   // SQA FIX (BUG-07, Low): clear with the same flags the cookie was set with
   // (httpOnly / secure / sameSite / path), otherwise browsers may keep it.
   const isProduction = process.env.NODE_ENV === 'production';
-  res.clearCookie('pixelforge_token', {
+  res.clearCookie('filovra_token', {
     path: '/',
     httpOnly: true,
     secure: isProduction,

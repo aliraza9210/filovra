@@ -56,7 +56,7 @@ export default function SignUpPage() {
     setLoading(true);
     try {
       await register_user({ name: data.name, email: data.email, password: data.password });
-      toast.success('Account created! Welcome to PixelForge.');
+      toast.success('Account created! Welcome to Filovra.');
       navigate('/dashboard');
     } catch (err) {
       const msg = err?.response?.data?.message || 'Sign up failed. Please try again.';
@@ -90,7 +90,7 @@ export default function SignUpPage() {
             Create Your Account
           </h1>
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Join PixelForge for high-throughput batch operations and storage.
+            Join Filovra for high-throughput batch operations and storage.
           </p>
         </div>
 
@@ -259,7 +259,7 @@ export default function SignUpPage() {
                 </>
               ) : (
                 <>
-                  <UserPlus className="w-4 h-4" /> Create PixelForge Account
+                  <UserPlus className="w-4 h-4" /> Create Filovra Account
                 </>
               )}
             </button>

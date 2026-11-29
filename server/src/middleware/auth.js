@@ -10,7 +10,7 @@ const { sendError } = require('../utils/response');
  */
 async function authenticate(req, res, next) {
   try {
-    let token = req.cookies?.pixelforge_token;
+    let token = req.cookies?.filovra_token;
     if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
     }

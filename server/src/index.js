@@ -18,7 +18,7 @@ async function startServer() {
     }
     startCleanupJob(30);
     app.listen(PORT, () => {
-      console.log(`\n🚀 PixelForge API running on http://localhost:${PORT}`);
+      console.log(`\n🚀 Filovra API running on http://localhost:${PORT}`);
       console.log(`📦 Environment: ${process.env.NODE_ENV}`);
     });
   } catch (err) {

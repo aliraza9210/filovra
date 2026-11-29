@@ -1,6 +1,6 @@
-# Security Policy — PixelForge
+# Security Policy — Filovra
 
-PixelForge takes security, document confidentiality, and user privacy seriously. This document outlines our security architecture, vulnerability reporting procedures, security controls, and known limitations.
+Filovra takes security, document confidentiality, and user privacy seriously. This document outlines our security architecture, vulnerability reporting procedures, security controls, and known limitations.
 
 ---
 
@@ -28,7 +28,7 @@ PixelForge takes security, document confidentiality, and user privacy seriously.
 ### 1.3 AI Intelligence Security & Anti-Prompt-Injection
 * **Text Length Bounds:** Document text processed through AI is strictly limited to 50,000 characters to prevent denial-of-service and context overflow.
 * **Prompt Injection Neutralization:** Input text is scanned and sanitized for adversarial patterns (e.g. `ignore all previous instructions`, `you are now in developer mode`, system prompt override attempts).
-* **Air-Gapped Local Intelligence Engine:** If no external AI provider (`OPENAI_API_KEY`) is configured, PixelForge runs an internal local heuristic analyzer that requires no external network calls, keeping document content strictly local.
+* **Air-Gapped Local Intelligence Engine:** If no external AI provider (`OPENAI_API_KEY`) is configured, Filovra runs an internal local heuristic analyzer that requires no external network calls, keeping document content strictly local.
 
 ### 1.4 Network & HTTP Security Headers
 * **Helmet:** Configures HTTP security headers including X-Content-Type-Options, Frameguard (clickjacking defense), and DNS prefetch controls.
@@ -51,10 +51,10 @@ PixelForge takes security, document confidentiality, and user privacy seriously.
 
 ## 3. Reporting a Vulnerability
 
-If you discover a security vulnerability or privacy concern within PixelForge:
+If you discover a security vulnerability or privacy concern within Filovra:
 
 1. **Do Not Open a Public Issue:** To protect our users, please do not post vulnerability details in public issue trackers or forums.
-2. **Contact:** Submit details to our security team via email at `security@pixelforge.dev` (or via private GitHub Security Advisory).
+2. **Contact:** Submit details to our security team via email at `security@filovra.dev` (or via private GitHub Security Advisory).
 3. **Include Details:**
    * Step-by-step reproduction instructions or Proof of Concept (PoC).
    * Impact assessment and affected components.
@@ -80,6 +80,6 @@ If any credential or API secret (e.g., `JWT_SECRET`, `MONGO_URI`, `OPENAI_API_KE
 
 ## 5. Known Limitations & Residual Risks
 
-1. **Self-Hosted OCR & Heavy Office Conversion:** PixelForge currently implements pure-JavaScript document transformations via Sharp, pdf-lib, and pdf-parse. Full vector conversion of complex Word (.docx) or PowerPoint (.pptx) layouts requires an external LibreOffice container, which is marked as "Coming Soon" in the UI to prevent inaccurate outputs.
+1. **Self-Hosted OCR & Heavy Office Conversion:** Filovra currently implements pure-JavaScript document transformations via Sharp, pdf-lib, and pdf-parse. Full vector conversion of complex Word (.docx) or PowerPoint (.pptx) layouts requires an external LibreOffice container, which is marked as "Coming Soon" in the UI to prevent inaccurate outputs.
 2. **Visual Signatures vs. Cryptographic Signatures:** Visual signatures added via canvas or image insertion represent visual endorsements, not legally binding X.509 PKI cryptographic digital certificates.
 3. **Local In-Memory Cache:** In multi-instance cluster deployments behind a load balancer without sticky sessions, use Redis or centralized object storage (AWS S3 / GCP Cloud Storage) for temporary files rather than single-node filesystem storage.

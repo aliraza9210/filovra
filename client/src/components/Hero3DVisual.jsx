@@ -96,7 +96,7 @@ export default function Hero3DVisual() {
               <div className="w-3 h-3 rounded-full" style={{ background: isLight ? '#F4B942' : '#00A6D6' }} />
               <div className="w-3 h-3 rounded-full" style={{ background: isLight ? '#77727E' : '#292D36' }} />
               <span className="text-xs font-mono ml-2 font-medium" style={{ color: 'var(--text-muted)' }}>
-                pixelforge.spatial/workspace
+                filovra.spatial/workspace
               </span>
             </div>
             <span

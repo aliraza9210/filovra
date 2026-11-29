@@ -1,8 +1,8 @@
-# PIXELFORGE — COMPREHENSIVE SECURITY AUDIT & REMEDIATION REPORT
+# FILOVRA — COMPREHENSIVE SECURITY AUDIT & REMEDIATION REPORT
 
 **Audit Date:** November 1, 2026  
 **Auditor:** Senior Application Security Architect & Ethical Hacker  
-**Target Application:** PixelForge (All-in-One Image, PDF & AI Processing Engine)  
+**Target Application:** Filovra (All-in-One Image, PDF & AI Processing Engine)  
 **Security Baseline:** OWASP Top 10 API Security Risks (2023), ASVS v4.0  
 **Overall Post-Remediation Status:** **SECURE & VERIFIED READY**
 
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-A comprehensive, code-level security audit and remediation was performed on the PixelForge full-stack repository. Rather than providing non-actionable suggestions, vulnerabilities were identified, concrete architectural patches were developed directly in the source code, and automated security test suites were created and executed to empirically prove remediation.
+A comprehensive, code-level security audit and remediation was performed on the Filovra full-stack repository. Rather than providing non-actionable suggestions, vulnerabilities were identified, concrete architectural patches were developed directly in the source code, and automated security test suites were created and executed to empirically prove remediation.
 
 ### Key Milestones Achieved:
 1. **NoSQL Injection Immunity:** Integrated `express-mongo-sanitize` across Express middleware alongside explicit type coercion and string type checking on all authentication queries. Malicious payloads like `{"email":{"$ne":null}}` are neutralized.

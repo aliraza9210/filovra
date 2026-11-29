@@ -1,8 +1,8 @@
-# PIXELFORGE — INDEPENDENT CYBERSECURITY AUDIT & VERIFICATION REPORT
+# FILOVRA — INDEPENDENT CYBERSECURITY AUDIT & VERIFICATION REPORT
 
 **Auditor:** Principal Cybersecurity Engineer, Senior MERN Security Architect & SQA Auditor  
 **Date of Independent Verification:** November 1, 2026  
-**Target Codebase:** PixelForge (Full-Stack MERN Digital Asset Engine)  
+**Target Codebase:** Filovra (Full-Stack MERN Digital Asset Engine)  
 **Verification Scope:** Actual Source Code, Runtime Middleware, Static Assets, and Automated Security Test Execution  
 **Final Status:** **SECURE — VERIFIED**
 
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-An independent, evidence-based code audit and penetration-style verification was conducted on PixelForge. Rather than relying on previous claims, every module, route, middleware, model, and service was re-examined directly from disk. Real attack payloads were constructed, executed against the runtime, and validated.
+An independent, evidence-based code audit and penetration-style verification was conducted on Filovra. Rather than relying on previous claims, every module, route, middleware, model, and service was re-examined directly from disk. Real attack payloads were constructed, executed against the runtime, and validated.
 
 ### Key Audit Findings & Remediations:
 1. **Re-Verification of Previous 8 Remediations:** Independently inspected and validated with actual automated tests. All 8 previous patches (Secrets validation, NoSQL injection sanitization, Login rate limiting, Decompression bomb protection, Path traversal containment, SVG sanitization, and Header hardening) are present, syntactically correct, and functioning as designed.
@@ -139,7 +139,7 @@ Time:        19.408 s
 5. **Non-Existent UUID Token:** Valid UUIDv4 not in registry returned HTTP 404. *(Passed)*
 6. **SVG Sanitizer:** Removed `<script>`, inline event handlers (`onload`, `onclick`), and `javascript:` URIs. *(Passed)*
 7. **Helmet Security Headers:** Verified CSP, `X-Content-Type-Options: nosniff`, and frame protection. *(Passed)*
-8. **CORS Whitelist Protection:** Unauthorized origins like `https://evilpixelforge.io` blocked strictly. *(Passed)*
+8. **CORS Whitelist Protection:** Unauthorized origins like `https://evilfilovra.com` blocked strictly. *(Passed)*
 9. **MIME Spoofing Disguised Executable Upload:** Executable renamed to `.jpg` detected and rejected with HTTP 400. *(Passed)*
 10. **Forged / Expired JWT:** Rejected with HTTP 401 Unauthorized. *(Passed)*
 11. **Protected Endpoint Access Control:** Unauthenticated calls to `/api/user/profile` and `/api/user/settings` rejected with HTTP 401. *(Passed)*

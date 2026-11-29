@@ -34,7 +34,7 @@ export default function SignInPage() {
     setLoading(true);
     try {
       await login(data);
-      toast.success('Welcome back to PixelForge!');
+      toast.success('Welcome back to Filovra!');
       navigate('/dashboard');
     } catch (err) {
       const msg = err?.response?.data?.message || 'Sign in failed. Please check your credentials.';
@@ -92,7 +92,7 @@ export default function SignInPage() {
                 type="email"
                 autoComplete="email"
                 className="input-field pl-10"
-                placeholder="developer@pixelforge.io"
+                placeholder="developer@filovra.com"
                 aria-invalid={!!errors.email}
                 {...register('email')}
               />

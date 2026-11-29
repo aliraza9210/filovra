@@ -9,6 +9,7 @@ import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
 import ThemeToggle from './ThemeToggle';
 import useThemeStore from '../store/themeStore';
+import BrandLogo from './BrandLogo';
 
 const NAV_LINKS = [
   { label: 'Image Tools', to: '/image-tools', icon: Image },
@@ -156,24 +157,7 @@ export default function Navbar() {
     >
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Logo */}
-        <Link
-          to="/"
-          className="flex items-center gap-2.5 shrink-0"
-          aria-label="PixelForge home"
-        >
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm"
-            style={{ background: 'var(--btn-primary-bg)' }}
-          >
-            <Layers className="w-4.5 h-4.5" />
-          </div>
-          <span
-            className="text-lg font-bold tracking-tight"
-            style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--text-primary)' }}
-          >
-            PixelForge
-          </span>
-        </Link>
+        <BrandLogo size="md" />
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-1">

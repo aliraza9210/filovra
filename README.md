@@ -1,4 +1,4 @@
-# PixelForge — All-in-One Image & PDF Toolkit
+# Filovra — All-in-One Image & PDF Toolkit
 
 > **Every image. Every document. One powerful workspace.**
 
@@ -28,7 +28,7 @@ A production-oriented full-stack MERN web application for image editing, PDF man
 ## Project Structure
 
 ```
-PixelForge/
+Filovra/
 ├── client/                  # React + Vite frontend
 │   ├── src/
 │   │   ├── components/      # Reusable UI components
@@ -66,8 +66,8 @@ PixelForge/
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/your-org/pixelforge.git
-cd pixelforge
+git clone https://github.com/aliraza9210/filovra.git
+cd filovra
 
 # Install all dependencies
 npm run install:all
@@ -84,7 +84,7 @@ Edit `server/.env`:
 ```env
 PORT=5000
 NODE_ENV=development
-MONGO_URI=mongodb://localhost:27017/pixelforge
+MONGO_URI=mongodb://localhost:27017/filovra
 JWT_SECRET=your_long_random_secret_minimum_32_chars
 JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
@@ -295,11 +295,11 @@ npm test
 1. **Office Document Conversions (`Word to PDF`, `Excel to PDF`):** Full fidelity conversion from `.docx` and `.xlsx` to `.pdf` requires an external headless LibreOffice/UnoConv runtime or a cloud document conversion API (e.g., CloudConvert, Gotenberg). These tools are marked as coming soon in the registry.
 2. **OCR for Scanned Raster PDFs:** Text extraction from non-vector image-only PDFs requires Tesseract OCR binaries or cloud vision APIs.
 3. **Deep Learning Background Removal:** High-resolution semantic subject cutout without greenscreen/chroma requires an external ONNX/Torch model (such as RMBG-1.4) or a background removal API.
-4. **Cloud AI Providers:** For OpenAI, Google Gemini, or Anthropic models, set `AI_PROVIDER` and `AI_API_KEY` in `server/.env`. If omitted, PixelForge uses its built-in local heuristic NLP engine with zero external dependencies.
+4. **Cloud AI Providers:** For OpenAI, Google Gemini, or Anthropic models, set `AI_PROVIDER` and `AI_API_KEY` in `server/.env`. If omitted, Filovra uses its built-in local heuristic NLP engine with zero external dependencies.
 
 ---
 
 ## License
 
-MIT © PixelForge
+MIT © Filovra
 

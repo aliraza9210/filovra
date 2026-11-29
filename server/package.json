@@ -1,7 +1,7 @@
 {
-  "name": "pixelforge-server",
+  "name": "filovra-server",
   "version": "1.0.0",
-  "description": "PixelForge backend API server",
+  "description": "Filovra backend API server",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -47,10 +47,10 @@
     "supertest": "^7.1.0"
   },
   "keywords": [
-    "pixelforge",
+    "filovra",
     "api",
     "express"
   ],
-  "author": "PixelForge",
+  "author": "Filovra",
   "license": "MIT"
 }

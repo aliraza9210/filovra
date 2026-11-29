@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'dark';
-  const saved = localStorage.getItem('pixelforge-theme');
+  const saved = localStorage.getItem('filovra-theme');
   if (saved === 'light' || saved === 'dark') {
     return saved;
   }
@@ -38,7 +38,7 @@ export const useThemeStore = create((set, get) => ({
     const current = get().theme;
     const next = current === 'dark' ? 'light' : 'dark';
     if (typeof window !== 'undefined') {
-      localStorage.setItem('pixelforge-theme', next);
+      localStorage.setItem('filovra-theme', next);
     }
     applyThemeToDOM(next);
     set({ theme: next });
@@ -47,7 +47,7 @@ export const useThemeStore = create((set, get) => ({
   setTheme: (theme) => {
     if (theme !== 'light' && theme !== 'dark') return;
     if (typeof window !== 'undefined') {
-      localStorage.setItem('pixelforge-theme', theme);
+      localStorage.setItem('filovra-theme', theme);
     }
     applyThemeToDOM(theme);
     set({ theme });

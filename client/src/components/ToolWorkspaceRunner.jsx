@@ -87,14 +87,14 @@ export default function ToolWorkspaceRunner({ tool }) {
     ranges: '1',
     question: '',
     targetLanguage: 'es',
-    qrText: 'https://pixelforge.dev',
+    qrText: 'https://filovra.dev',
     qrSize: 320,
     qrDark: '#000000',
     qrLight: '#ffffff',
     placeholderWidth: 600,
     placeholderHeight: 400,
     placeholderBg: '#1e293b',
-    placeholderText: 'PixelForge Placeholder',
+    placeholderText: 'Filovra Placeholder',
     placeholderColor: '#a3e635',
     tolerance: 28,
     targetColor: '',
@@ -177,7 +177,7 @@ export default function ToolWorkspaceRunner({ tool }) {
   const generateQRCode = useCallback(async () => {
     if (tool.id !== 'qr-code-generator' || !canvasRef.current) return;
     try {
-      await QRCode.toCanvas(canvasRef.current, options.qrText || 'PixelForge', {
+      await QRCode.toCanvas(canvasRef.current, options.qrText || 'Filovra', {
         width: options.qrSize,
         margin: 2,
         color: {
@@ -445,7 +445,7 @@ export default function ToolWorkspaceRunner({ tool }) {
       setResult(data);
       if (data?.file) {
         try {
-          const prev = JSON.parse(localStorage.getItem('pixelforge-recent-files') || '[]');
+          const prev = JSON.parse(localStorage.getItem('filovra-recent-files') || '[]');
           const newEntry = {
             filename: data.file.filename,
             size: formatBytes(data.file.size),
@@ -454,7 +454,7 @@ export default function ToolWorkspaceRunner({ tool }) {
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           };
           const filtered = prev.filter((f) => f.filename !== newEntry.filename);
-          localStorage.setItem('pixelforge-recent-files', JSON.stringify([newEntry, ...filtered.slice(0, 19)]));
+          localStorage.setItem('filovra-recent-files', JSON.stringify([newEntry, ...filtered.slice(0, 19)]));
         } catch {
           // Ignore
         }
@@ -484,7 +484,7 @@ export default function ToolWorkspaceRunner({ tool }) {
   const downloadCanvasImage = (format = 'png') => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
-    link.download = `${tool.id}_pixelforge.${format}`;
+    link.download = `${tool.id}_filovra.${format}`;
     link.href = canvasRef.current.toDataURL(`image/${format}`);
     link.click();
     toast.success('Downloaded generated file!');
@@ -858,7 +858,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                   <input
                     type="text"
                     className="input-field w-full text-sm"
-                    placeholder="PixelForge Confidential"
+                    placeholder="Filovra Confidential"
                     value={options.text}
                     onChange={(e) => setOptions({ ...options, text: e.target.value })}
                   />

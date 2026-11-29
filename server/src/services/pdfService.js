@@ -84,7 +84,7 @@ async function splitPdf(input, { mode = 'range', ranges = '1' }) {
       type: 'zip',
       fileData: registerFile({
         filename: outFilename,
-        originalName: 'PixelForge_split_pages.zip',
+        originalName: 'Filovra_split_pages.zip',
         mimeType: 'application/zip',
       }),
     };
@@ -410,7 +410,7 @@ async function extractTextFromPdf(input) {
 /**
  * 11. Convert Text to PDF
  */
-async function textToPdf(textContent, { title = 'PixelForge Document', fontSize = 11 } = {}) {
+async function textToPdf(textContent, { title = 'Filovra Document', fontSize = 11 } = {}) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -647,7 +647,7 @@ async function compressPdf(input, options = {}) {
  */
 async function pdfToWord(input, options = {}) {
   const extracted = await extractTextFromPdf(input);
-  const text = extracted.text || 'Document content extracted by PixelForge.';
+  const text = extracted.text || 'Document content extracted by Filovra.';
   const paragraphs = text.split(/\r?\n\r?\n/).filter((p) => p.trim());
 
   function escapeXml(str) {
@@ -729,7 +729,7 @@ async function pdfToWord(input, options = {}) {
 async function wordToPdf(input, options = {}) {
   const docxBuffer = Buffer.isBuffer(input) ? input : fs.readFileSync(input);
   const result = await mammoth.extractRawText({ buffer: docxBuffer });
-  const rawText = result.value || 'Word document converted by PixelForge.';
+  const rawText = result.value || 'Word document converted by Filovra.';
 
   return textToPdf(rawText, {
     fontSize: options.fontSize || 11,

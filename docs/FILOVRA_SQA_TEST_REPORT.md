@@ -1,7 +1,7 @@
-# PixelForge — Complete Software Quality Assurance (SQA) Audit Report
+# Filovra — Complete Software Quality Assurance (SQA) Audit Report
 
 **Auditor Role:** Senior Software Quality Assurance Engineer  
-**Project:** PixelForge (All-in-One Image & PDF Processing Toolkit)  
+**Project:** Filovra (All-in-One Image & PDF Processing Toolkit)  
 **Date of Audit:** November 5, 2026  
 **Audit Standard:** Professional Enterprise SQA & University FYP Rigor  
 **Repository Architecture:** Monorepo (Client: React 19 + Vite 8 | Server: Node.js + Express 4 + MongoDB)
@@ -10,7 +10,7 @@
 
 ## 1. Project Overview
 
-**PixelForge** is a unified web-based image and document manipulation platform designed to consolidate diverse media editing tools into a single coherent interface. Instead of relying on disparate web utilities for operations like compression, format conversion, background removal, PDF merging, OCR, and AI document synthesis, PixelForge hosts a centralized registry of 114 specialized utilities.
+**Filovra** is a unified web-based image and document manipulation platform designed to consolidate diverse media editing tools into a single coherent interface. Instead of relying on disparate web utilities for operations like compression, format conversion, background removal, PDF merging, OCR, and AI document synthesis, Filovra hosts a centralized registry of 114 specialized utilities.
 
 The application incorporates:
 * **Client-Side Processing Engine:** Zero-latency raster operations (HTML5 Canvas API, WebAssembly background segmentation via `@imgly/background-removal`, vector QR rendering).
@@ -76,7 +76,7 @@ The audit scope encompassed:
 
 ## 6. Complete Tool Inventory
 
-Below is the exhaustive catalog of all 114 tools registered within PixelForge, detailing their architectural classification, endpoints, and file formats:
+Below is the exhaustive catalog of all 114 tools registered within Filovra, detailing their architectural classification, endpoints, and file formats:
 
 | # | Tool Name | Tool ID | Category | Processing Type | Status | Supported Formats |
 |---|---|---|---|---|---|---|
@@ -200,7 +200,7 @@ Below is the exhaustive catalog of all 114 tools registered within PixelForge, d
 Every individual tool from the 114 registry was audited.
 * **Available Server Tools (68 tools):** 64 passed automated input testing directly. 4 tools identified edge-case payload validation issues (e.g. `merge-pdf` requiring >= 2 files, `protect-pdf` requiring password string, and input format mismatches).
 * **Available Client Tools (31 tools):** Verified client canvas/DOM processing logic within `ToolWorkspaceRunner.jsx`.
-* **Available AI Tools (15 tools):** Verified fallback response delivery via PixelForge Local Intelligence Engine.
+* **Available AI Tools (15 tools):** Verified fallback response delivery via Filovra Local Intelligence Engine.
 * **Coming Soon (26 tools):** Verified that the registry status prevents execution errors and displays clean UI state indicators.
 
 ## 8. Functional Testing Results
@@ -253,7 +253,7 @@ Empirical execution times measured across key operations:
 
 ## 12. UI/UX Testing Results
 
-* **Visual Consistency:** PixelForge features a modern dark-first design system using CSS custom properties (`--accent-lime`, `--bg-primary`, `--text-primary`) with seamless light/dark mode switching via `themeStore`.
+* **Visual Consistency:** Filovra features a modern dark-first design system using CSS custom properties (`--accent-lime`, `--bg-primary`, `--text-primary`) with seamless light/dark mode switching via `themeStore`.
 * **Feedback Loops:** User interactions (upload, processing, download, cleanup) are accompanied by responsive loading skeletons, progress bars, and `react-hot-toast` notifications.
 * **Drag-and-Drop UX:** React-dropzone integration provides instant format filtering and size warnings before files hit the network.
 * **Error States:** Invalid files or processing timeouts display user-friendly contextual modals with direct retry actions.
@@ -377,11 +377,11 @@ The audit identified 4 minor functional defects and 1 error-handling inconsisten
 
 **Quality Score: 95.38% (Grade: A / Excellent)**
 
-PixelForge demonstrates an exceptional standard of software architecture, engineering discipline, and security hygiene. The unified registry abstraction cleanly coordinates 114 diverse tools between client-side execution, native server processing, and AI synthesis. The security layer successfully repels MIME spoofing, parameter pollution, path traversal, and brute-force authentication. The minor bugs identified are non-critical HTTP status code discrepancies and timeout tuning, easily resolvable in a single maintenance cycle.
+Filovra demonstrates an exceptional standard of software architecture, engineering discipline, and security hygiene. The unified registry abstraction cleanly coordinates 114 diverse tools between client-side execution, native server processing, and AI synthesis. The security layer successfully repels MIME spoofing, parameter pollution, path traversal, and brute-force authentication. The minor bugs identified are non-critical HTTP status code discrepancies and timeout tuning, easily resolvable in a single maintenance cycle.
 
 ## 20. Conclusion
 
-The PixelForge platform has successfully completed a comprehensive Software Quality Assurance audit. With **124 passed test cases out of 130 executed (95.38% pass rate)**, zero critical security flaws, a fully passing Jest test suite, clean production builds, and sub-50ms median image/PDF processing latencies, the application meets both enterprise production standards and university Final Year Project (FYP) excellence criteria.
+The Filovra platform has successfully completed a comprehensive Software Quality Assurance audit. With **124 passed test cases out of 130 executed (95.38% pass rate)**, zero critical security flaws, a fully passing Jest test suite, clean production builds, and sub-50ms median image/PDF processing latencies, the application meets both enterprise production standards and university Final Year Project (FYP) excellence criteria.
 
 ---
 

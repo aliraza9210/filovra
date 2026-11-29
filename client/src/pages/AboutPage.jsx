@@ -14,12 +14,12 @@ export default function AboutPage() {
           </span>
           <h1 className="section-heading mb-6">Built for creators who move fast</h1>
           <p className="text-lg leading-relaxed mb-6" style={{ color: 'var(--text-secondary)' }}>
-            PixelForge started from a simple frustration: the best image and PDF tools were
+            Filovra started from a simple frustration: the best image and PDF tools were
             scattered across dozens of websites, each with different UIs, different limits, and
             different privacy practices. We set out to build the workspace we always wanted.
           </p>
           <p className="text-base leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Today, PixelForge brings together {TOOLS.length}+ tools — from basic image resizing
+            Today, Filovra brings together {TOOLS.length}+ tools — from basic image resizing
             to AI-powered document understanding — in a single, consistent, privacy-first workspace.
           </p>
         </motion.div>
@@ -47,7 +47,7 @@ export default function AboutPage() {
             { icon: Target, title: 'Privacy by design', desc: 'We never analyze your file contents. Files are processed in isolated environments and deleted within 24 hours.' },
             { icon: Zap, title: 'Speed above all', desc: 'Every tool is engineered to deliver results in seconds. We measure performance constantly and optimize ruthlessly.' },
             { icon: Users, title: 'Accessible to everyone', desc: 'Core tools are free, work without an account, and require no installation. We believe great tools should be within reach of every creator.' },
-            { icon: Layers, title: 'One workspace', desc: 'We believe file tools work best together. PixelForge is designed as an integrated workspace, not a collection of unrelated utilities.' },
+            { icon: Layers, title: 'One workspace', desc: 'We believe file tools work best together. Filovra is designed as an integrated workspace, not a collection of unrelated utilities.' },
           ].map((v) => (
             <div key={v.title} className="card-depth p-6 flex gap-5">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--accent-lime-glow)', border: '1px solid rgba(163,230,53,0.2)' }}>

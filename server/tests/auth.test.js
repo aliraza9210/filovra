@@ -4,7 +4,7 @@
 'use strict';
 
 process.env.NODE_ENV = 'test';
-process.env.MONGO_URI = 'mongodb://localhost:27017/pixelforge_test';
+process.env.MONGO_URI = 'mongodb://localhost:27017/filovra_test';
 process.env.JWT_SECRET = 'test_jwt_secret_for_testing_only_32_characters_long';
 process.env.JWT_EXPIRES_IN = '1d';
 process.env.COOKIE_SECRET = 'test_cookie_secret';
@@ -19,7 +19,7 @@ describe('Authentication & Authorization Tests', () => {
   let isDbAvailable = false;
   const testUser = {
     name: 'Pixel Tester',
-    email: `tester_${Date.now()}@pixelforge.dev`,
+    email: `tester_${Date.now()}@filovra.dev`,
     password: 'Password123!',
   };
 

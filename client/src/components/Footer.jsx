@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Layers } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 const GithubIcon = ({ className }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -60,20 +60,9 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-6 gap-8 pb-12" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
           {/* Brand */}
           <div className="col-span-2">
-            <Link to="/" className="flex items-center gap-2 mb-4" aria-label="PixelForge">
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm"
-                style={{ background: 'var(--btn-primary-bg)' }}
-              >
-                <Layers className="w-4 h-4" />
-              </div>
-              <span
-                className="text-lg font-bold"
-                style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--text-primary)' }}
-              >
-                PixelForge
-              </span>
-            </Link>
+            <div className="mb-4">
+              <BrandLogo size="md" />
+            </div>
             <p className="text-sm leading-relaxed mb-6" style={{ color: 'var(--text-secondary)', maxWidth: '220px' }}>
               Every image. Every document. One powerful workspace.
             </p>
@@ -140,7 +129,7 @@ export default function Footer() {
         {/* Bottom row */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            © {new Date().getFullYear()} PixelForge. All rights reserved.
+            © {new Date().getFullYear()} Filovra. All rights reserved.
           </p>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Files are processed securely and never shared.

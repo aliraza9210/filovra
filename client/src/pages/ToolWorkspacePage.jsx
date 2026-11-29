@@ -15,28 +15,28 @@ export default function ToolWorkspacePage() {
     if (!tool) return;
 
     const originalTitle = document.title;
-    document.title = `${tool.name} Online - Free & Secure | PixelForge`;
+    document.title = `${tool.name} Online - Free & Secure | Filovra`;
 
     let descMeta = document.querySelector('meta[name="description"]');
     const originalDesc = descMeta ? descMeta.getAttribute('content') : '';
     if (descMeta) {
-      descMeta.setAttribute('content', `${tool.description} Fast, secure online processing with PixelForge.`);
+      descMeta.setAttribute('content', `${tool.description} Fast, secure online processing with Filovra.`);
     }
 
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     const originalCanonical = canonicalLink ? canonicalLink.getAttribute('href') : '';
     if (canonicalLink) {
-      canonicalLink.setAttribute('href', `https://pixelforge.io/tools/${tool.id}`);
+      canonicalLink.setAttribute('href', `https://filovra.com/tools/${tool.id}`);
     }
 
     let ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', `${tool.name} Online — PixelForge`);
+    if (ogTitle) ogTitle.setAttribute('content', `${tool.name} Online — Filovra`);
 
     let ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) ogDesc.setAttribute('content', tool.description);
 
     let ogUrl = document.querySelector('meta[property="og:url"]');
-    if (ogUrl) ogUrl.setAttribute('content', `https://pixelforge.io/tools/${tool.id}`);
+    if (ogUrl) ogUrl.setAttribute('content', `https://filovra.com/tools/${tool.id}`);
 
     return () => {
       document.title = originalTitle;

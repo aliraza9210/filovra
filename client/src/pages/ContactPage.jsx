@@ -41,8 +41,8 @@ export default function ContactPage() {
         {/* Info cards */}
         <div className="grid sm:grid-cols-2 gap-4 mb-10">
           {[
-            { icon: Mail, title: 'Email us', desc: 'hello@pixelforge.io', sub: 'We reply within 24h' },
-            { icon: MessageSquare, title: 'General support', desc: 'support@pixelforge.io', sub: 'Mon–Fri, 9am–6pm UTC' },
+            { icon: Mail, title: 'Email us', desc: 'hello@filovra.com', sub: 'We reply within 24h' },
+            { icon: MessageSquare, title: 'General support', desc: 'support@filovra.com', sub: 'Mon–Fri, 9am–6pm UTC' },
           ].map((c) => (
             <div key={c.title} className="card-depth p-5 flex gap-4">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--accent-lime-glow)', border: '1px solid rgba(163,230,53,0.2)' }}>

@@ -1,5 +1,5 @@
 /**
- * PixelForge Frontend Tool Registry
+ * Filovra Frontend Tool Registry
  * Single source of truth for all tools on the client side.
  */
 

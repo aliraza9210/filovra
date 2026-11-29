@@ -84,7 +84,7 @@ function saveBufferAndRegister(buffer, originalName, extension, mimeType) {
 
   return registerFile({
     filename,
-    originalName: `${baseOriginal}_pixelforge${ext}`,
+    originalName: `${baseOriginal}_filovra${ext}`,
     mimeType,
   });
 }

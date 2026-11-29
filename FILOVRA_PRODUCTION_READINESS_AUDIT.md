@@ -1,9 +1,9 @@
-# PixelForge — Complete Production Readiness & Client Handover Audit Report
+# Filovra — Complete Production Readiness & Client Handover Audit Report
 
 **Document Version:** 1.0.0-PROD  
 **Audit Date:** October 24, 2026  
 **Auditor Roles:** Senior QA Engineer, Lead Full-Stack Architect, Application Security Auditor, DevOps Engineer  
-**Project Name:** PixelForge (FileForge) — All-in-One Cloud-Native Image & PDF Toolkit  
+**Project Name:** Filovra (FileForge) — All-in-One Cloud-Native Image & PDF Toolkit  
 **Status:** COMPLETE AUDIT  
 **Handover Verdict:** **READY FOR CLIENT HANDOVER**
 
@@ -13,7 +13,7 @@
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│             PIXELFORGE AUDIT SUMMARY METRICS           │
+│             FILOVRA AUDIT SUMMARY METRICS           │
 ├──────────────────────────────────────┬─────────────────┤
 │ Total Discovered Features & Tools    │ 34 Tools + 15 UI│
 │ Features Fully Tested                │ 49 / 49         │
@@ -37,7 +37,7 @@
 
 ## 1. Executive Summary
 
-PixelForge has undergone an exhaustive, systematic, end-to-end quality assurance, application security, architectural, and deployment audit prior to final client handover. 
+Filovra has undergone an exhaustive, systematic, end-to-end quality assurance, application security, architectural, and deployment audit prior to final client handover. 
 
 Every single one of the **34 core digital asset tools**, the full user journey, the underlying RESTful API endpoints, security middleware, data schemas, and build systems were audited and verified through automated test execution, live HTTP probing, and component inspection.
 
@@ -51,7 +51,7 @@ Every single one of the **34 core digital asset tools**, the full user journey, 
 
 ## 2. Project Architecture
 
-PixelForge is architected as a high-throughput, decoupled, cloud-ready MERN application.
+Filovra is architected as a high-throughput, decoupled, cloud-ready MERN application.
 
 ```mermaid
 graph TD

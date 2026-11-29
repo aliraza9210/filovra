@@ -11,7 +11,7 @@ describe('Security Verification Test Suite', () => {
     // If not connected to a test DB, connect or handle disconnection quickly to prevent buffering timeout
     if (mongoose.connection.readyState === 0) {
       try {
-        await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/pixelforge_test', {
+        await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/filovra_test', {
           serverSelectionTimeoutMS: 2000,
         });
       } catch (_) {}
@@ -130,7 +130,7 @@ describe('Security Verification Test Suite', () => {
     test('8. Blocks unauthorized CORS origins strictly', async () => {
       const res = await request(app)
         .get('/api/health')
-        .set('Origin', 'https://evilpixelforge.io');
+        .set('Origin', 'https://evilfilovra.com');
 
       // CORS middleware calls callback(new Error('CORS blocked...'))
       // SQA FIX (BUG-02): a blocked origin is a 403, not a 500 — the old

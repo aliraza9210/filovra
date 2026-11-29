@@ -114,7 +114,7 @@ async function rotateFlip(input, { angle = 0, flipH = false, flipV = false }) {
 /**
  * 4. Add Watermark (Text SVG overlay)
  */
-async function addWatermark(input, { text = 'PixelForge', fontSize = 36, color = '#ffffff', opacity = 0.5, gravity = 'southeast' }) {
+async function addWatermark(input, { text = 'Filovra', fontSize = 36, color = '#ffffff', opacity = 0.5, gravity = 'southeast' }) {
   const instance = getSharp(input);
   const meta = await instance.metadata();
 
@@ -488,7 +488,7 @@ async function bulkCompress(files, { quality = 80, format = 'webp' }) {
 
   return registerFile({
     filename: outFilename,
-    originalName: 'PixelForge_bulk_compressed.zip',
+    originalName: 'Filovra_bulk_compressed.zip',
     mimeType: 'application/zip',
   });
 }

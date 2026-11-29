@@ -60,7 +60,7 @@ describe('PDF Processing Service', () => {
 
   test('adds watermark to all pages of a PDF', async () => {
     const watermarkedBytes = await pdfService.addWatermark(samplePdf1, {
-      text: 'PIXELFORGE TEST',
+      text: 'FILOVRA TEST',
       fontSize: 24,
     });
     const doc = await PDFDocument.load(watermarkedBytes);
@@ -85,7 +85,7 @@ describe('PDF Processing Service', () => {
   });
 
   test('converts plain text to a multi-page PDF', async () => {
-    const textContent = 'PixelForge Text to PDF generation.\nLine 2 of test document.\nLine 3 of document.';
+    const textContent = 'Filovra Text to PDF generation.\nLine 2 of test document.\nLine 3 of document.';
     const pdfBytes = await pdfService.textToPdf(textContent, { title: 'Test PDF' });
     const doc = await PDFDocument.load(pdfBytes);
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);

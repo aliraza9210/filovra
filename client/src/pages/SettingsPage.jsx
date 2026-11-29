@@ -138,7 +138,7 @@ export default function SettingsPage() {
                   <div className="p-4 rounded-xl" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
                     <p className="text-sm font-semibold mb-2">Display Preview</p>
                     <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>
-                      PixelForge adapts with curated contrast palettes, glassmorphic cards, and soft ambient glows in both dark and light modes.
+                      Filovra adapts with curated contrast palettes, glassmorphic cards, and soft ambient glows in both dark and light modes.
                     </p>
                     <div className="p-4 rounded-lg flex items-center justify-between" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)' }}>
                       <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>Active Theme Accent</span>
@@ -179,7 +179,7 @@ export default function SettingsPage() {
                 <div className="space-y-4">
                   {[
                     { id: 'privacy-autodelete', label: 'Auto-delete files', desc: 'Automatically delete processed files within 24 hours.', default: true },
-                    { id: 'privacy-analytics', label: 'Usage analytics', desc: 'Allow anonymous usage data to help improve PixelForge.', default: true },
+                    { id: 'privacy-analytics', label: 'Usage analytics', desc: 'Allow anonymous usage data to help improve Filovra.', default: true },
                   ].map((item) => (
                     <div key={item.id} className="flex items-start justify-between gap-4 py-3" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                       <div>

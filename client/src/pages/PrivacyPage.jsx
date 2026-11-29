@@ -20,7 +20,7 @@ export default function PrivacyPage() {
 
         <div className="card-depth p-8">
           <Section title="1. Information We Collect">
-            <p>When you use PixelForge, we collect information you provide directly (such as account registration data) and information generated through your use of our tools.</p>
+            <p>When you use Filovra, we collect information you provide directly (such as account registration data) and information generated through your use of our tools.</p>
             <p><strong style={{ color: 'var(--text-primary)' }}>Account data:</strong> Name and email address when you create an account.</p>
             <p><strong style={{ color: 'var(--text-primary)' }}>Usage data:</strong> Tool usage patterns, browser type, and general geographic region (country level). We do not collect IP addresses beyond what's necessary for rate limiting.</p>
             <p><strong style={{ color: 'var(--text-primary)' }}>Uploaded files:</strong> Files you upload for processing are temporarily stored in secure environments solely for the purpose of completing your requested operation.</p>
@@ -45,11 +45,11 @@ export default function PrivacyPage() {
           </Section>
 
           <Section title="6. Your Rights">
-            <p>You may request access to, correction of, or deletion of your personal data at any time by contacting us at privacy@pixelforge.io. Registered users may also delete their account from the Settings page.</p>
+            <p>You may request access to, correction of, or deletion of your personal data at any time by contacting us at privacy@filovra.com. Registered users may also delete their account from the Settings page.</p>
           </Section>
 
           <Section title="7. Contact">
-            <p>For privacy-related questions, contact us at <strong style={{ color: 'var(--text-primary)' }}>privacy@pixelforge.io</strong>.</p>
+            <p>For privacy-related questions, contact us at <strong style={{ color: 'var(--text-primary)' }}>privacy@filovra.com</strong>.</p>
           </Section>
         </div>
       </div>

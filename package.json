@@ -1,7 +1,7 @@
 {
-  "name": "pixelforge",
+  "name": "filovra",
   "version": "1.0.0",
-  "description": "PixelForge — All-in-One Image & PDF Toolkit (monorepo root)",
+  "description": "Filovra — All-in-One Image & PDF Toolkit (monorepo root)",
   "private": true,
   "scripts": {
     "dev:client": "npm run dev --prefix client",

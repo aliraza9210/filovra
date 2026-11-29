@@ -26,7 +26,7 @@ describe('File Security & Storage Management', () => {
     // Create a temporary test file in PROCESSED_DIR
     const testFilename = storageService.generateFilename('.txt');
     const testPath = path.join(storageService.PROCESSED_DIR, testFilename);
-    fs.writeFileSync(testPath, 'Secret test content for PixelForge verification');
+    fs.writeFileSync(testPath, 'Secret test content for Filovra verification');
 
     const fileRecord = storageService.registerFile({
       filename: testFilename,
@@ -40,7 +40,7 @@ describe('File Security & Storage Management', () => {
     const res = await request(app).get(`/api/process/download/${fileRecord.token}`);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/plain');
-    expect(res.text).toBe('Secret test content for PixelForge verification');
+    expect(res.text).toBe('Secret test content for Filovra verification');
 
     // 2. Immediately cleanup file
     const cleanRes = await request(app).delete(`/api/process/cleanup/${fileRecord.token}`);
@@ -85,7 +85,7 @@ describe('AI Service & Anti-Prompt-Injection', () => {
 
   test('runs local heuristic summarizer without external API key', async () => {
     const documentText = `
-      PixelForge is a unified web platform for document and image processing.
+      Filovra is a unified web platform for document and image processing.
       It combines sharp for high-performance raster image transformation with pdf-lib for vector manipulation.
       Security and privacy are maintained through automatic temporary file cleanup.
       Users can easily convert, compress, and edit files without third-party tracking.

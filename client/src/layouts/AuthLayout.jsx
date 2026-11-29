@@ -1,8 +1,9 @@
 import { Outlet, Link } from 'react-router-dom';
-import { Layers, Sparkles, ShieldCheck, Zap, ArrowLeft, Scissors, Maximize2, FileText } from 'lucide-react';
+import { Sparkles, ShieldCheck, Zap, ArrowLeft, Scissors, Maximize2, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 import ThemeToggle from '../components/ThemeToggle';
 import useThemeStore from '../store/themeStore';
+import BrandLogo from '../components/BrandLogo';
 
 export default function AuthLayout() {
   const theme = useThemeStore((s) => s.theme);
@@ -43,34 +44,7 @@ export default function AuthLayout() {
 
         {/* Top Header */}
         <div className="relative z-10">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2.5 group"
-            aria-label="PixelForge home"
-          >
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shadow-md"
-              style={{
-                background: isLight
-                  ? 'linear-gradient(135deg, #32143D, #492052)'
-                  : 'linear-gradient(135deg, #00A6D6, #007BA7)',
-                color: '#FFFFFF',
-              }}
-            >
-              <Layers className="w-5 h-5" />
-            </div>
-            <div>
-              <span
-                className="text-xl font-bold tracking-tight block leading-none"
-                style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--text-primary)' }}
-              >
-                PixelForge
-              </span>
-              <span className="text-[10px] font-mono tracking-widest uppercase font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Spatial Suite
-              </span>
-            </div>
-          </Link>
+          <BrandLogo size="lg" />
         </div>
 
         {/* Center Spatial Composition: Floating Processing Cards */}
@@ -242,7 +216,7 @@ export default function AuthLayout() {
 
         {/* Footer note */}
         <div className="w-full max-w-md pt-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-          <p>© {new Date().getFullYear()} PixelForge. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Filovra. All rights reserved.</p>
         </div>
       </div>
     </div>

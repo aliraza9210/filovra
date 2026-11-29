@@ -1,6 +1,6 @@
-# PixelForge Spatial UI Transformation Report
+# Filovra Spatial UI Transformation Report
 
-**Project**: PixelForge — All-in-One Image, PDF & AI Processing Platform  
+**Project**: Filovra — All-in-One Image, PDF & AI Processing Platform  
 **Version**: 2.0.0 (Spatial UI Edition)  
 **Architecture**: MERN Stack (React 19 + Vite 8 + Node.js/Express + MongoDB)  
 **Author**: Principal UI/UX Architect & Creative Director  
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-PixelForge has been transformed into a spatial interface designed for creative technologists, developers, and power users. The entire application now operates on a dual-palette Spatial Design System supporting two curated visual identities:
+Filovra has been transformed into a spatial interface designed for creative technologists, developers, and power users. The entire application now operates on a dual-palette Spatial Design System supporting two curated visual identities:
 
 1. **Dark Mode (Primary Identity)**:
    - **Jet Black** (`#09090B`) as the primary space canvas.
@@ -100,7 +100,7 @@ Theme variables are declared at the `:root` level and adapt dynamically via the 
 
 - **Location**: Header navigation (desktop & mobile), Authentication pages, and User Settings.
 - **Engine**: Zustand store ([themeStore.js](file:///c:/Users/Muhammad%20Ali%20Raza/Desktop/code/fILEFORGE/client/src/store/themeStore.js)).
-- **Persistence**: Synced to `localStorage` under key `pixelforge-theme`.
+- **Persistence**: Synced to `localStorage` under key `filovra-theme`.
 - **Default Policy**: First-time visitors automatically receive **Dark Mode** as the default experience.
 - **Switch Anatomy ([ThemeToggle.jsx](file:///c:/Users/Muhammad%20Ali%20Raza/Desktop/code/fILEFORGE/client/src/components/ThemeToggle.jsx))**:
   - Embedded Moon (`#00A6D6`) and Sun (`#F4B942`) vector icons.
@@ -114,7 +114,7 @@ Theme variables are declared at the `:root` level and adapt dynamically via the 
 ### 4.1 Landing Page ([HomePage.jsx](file:///c:/Users/Muhammad%20Ali%20Raza/Desktop/code/fILEFORGE/client/src/pages/HomePage.jsx))
 - **Hero Section**:
   - Headline: *"Transform Your Files. Redefine Your Workflow."*
-  - Supporting Copy: Introduces PixelForge as an intelligent platform for image and PDF processing.
+  - Supporting Copy: Introduces Filovra as an intelligent platform for image and PDF processing.
   - CTAs: Primary **"Start Creating"** button linked to `/tools` + Secondary **"Explore Tools"** button with smooth scroll.
   - Quick Search bar with real-time autocompletion across 35+ tools.
 - **3D Spatial Hero Composition ([Hero3DVisual.jsx](file:///c:/Users/Muhammad%20Ali%20Raza/Desktop/code/fILEFORGE/client/src/components/Hero3DVisual.jsx))**:
@@ -131,7 +131,7 @@ Theme variables are declared at the `:root` level and adapt dynamically via the 
 
 ### 4.2 Authentication Split-Screen Layout ([AuthLayout.jsx](file:///c:/Users/Muhammad%20Ali%20Raza/Desktop/code/fILEFORGE/client/src/layouts/AuthLayout.jsx))
 - **Left Hero Pane**:
-  - PixelForge branding with 3D glowing layer glyph.
+  - Filovra branding with 3D glowing layer glyph.
   - Floating spatial showcase cards illustrating Image Compression, AI Background Removal, and PDF Encryption.
   - Brand statement: *"Next-generation media processing with spatial clarity, native performance, and zero compromise on data privacy."*
 - **Right Form Pane**:

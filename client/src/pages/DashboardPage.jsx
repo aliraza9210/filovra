@@ -41,7 +41,7 @@ export default function DashboardPage() {
   // Load actual recent files from session storage or localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('pixelforge-recent-files');
+      const stored = localStorage.getItem('filovra-recent-files');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
@@ -54,7 +54,7 @@ export default function DashboardPage() {
   }, []);
 
   const handleClearHistory = () => {
-    localStorage.removeItem('pixelforge-recent-files');
+    localStorage.removeItem('filovra-recent-files');
     setRecentFiles([]);
     toast.success('Recent file history cleared');
   };
@@ -128,7 +128,7 @@ export default function DashboardPage() {
                     {user?.name || 'Verified User'}
                   </p>
                   <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                    {user?.email || 'user@pixelforge.io'}
+                    {user?.email || 'user@filovra.com'}
                   </p>
                 </div>
               </div>

@@ -58,7 +58,7 @@ function runLocalHeuristicAnalysis(text, task, extra = {}) {
   const words = clean.split(/\s+/).filter(Boolean);
 
   const notice =
-    'Running on PixelForge Local Intelligence Engine. To connect cloud LLMs, add OPENAI_API_KEY or GEMINI_API_KEY to your server/.env file.';
+    'Running on Filovra Local Intelligence Engine. To connect cloud LLMs, add OPENAI_API_KEY or GEMINI_API_KEY to your server/.env file.';
 
   switch (task) {
     case 'summarize': {
