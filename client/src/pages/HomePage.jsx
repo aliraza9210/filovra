@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import ToolCard from '../components/ToolCard';
 import SearchBar from '../components/SearchBar';
-import ThreeCanvasBackground from '../components/ThreeCanvasBackground';
+import AuroraBackground from '../components/AuroraBackground';
 import Hero3DVisual from '../components/Hero3DVisual';
 import CategoryTabs from '../components/CategoryTabs';
 import { TOOLS, POPULAR_TOOLS, CATEGORIES, TOOLS_BY_CATEGORY, searchTools } from '../data/toolsRegistry';
@@ -71,8 +71,8 @@ function HeroSection() {
 
   return (
     <div className="relative min-h-[94vh] flex items-center pt-24 pb-16 overflow-hidden">
-      {/* 3D WebGL Spatial Particle & Geometric Mesh Canvas */}
-      <ThreeCanvasBackground />
+      {/* Aurora CSS animated gradient background — no WebGL, no Three.js */}
+      <AuroraBackground />
 
       {/* Background ambient lighting glows adapting to active theme */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -100,11 +100,11 @@ function HeroSection() {
             style={{
               background: 'var(--bg-card)',
               border: '1px solid var(--border-medium)',
-              color: isLight ? '#32143D' : '#00A6D6',
+              color: isLight ? '#8B6508' : '#D4AF37',
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <Sparkles className="w-3.5 h-3.5" style={{ color: isLight ? '#F4B942' : '#FF2D75' }} />
+            <Sparkles className="w-3.5 h-3.5" style={{ color: isLight ? '#B8860B' : '#D4AF37' }} />
             Next-Gen Spatial Architecture • 100% Client & Server Security
           </span>
         </motion.div>
@@ -116,7 +116,7 @@ function HeroSection() {
         >
           Transform Your Files.{' '}
           <br className="hidden sm:inline" />
-          <span className={isLight ? 'text-gradient-aubergine' : 'text-gradient-primary'}>
+          <span className={isLight ? 'text-gradient-light-gold' : 'text-gradient-gold'}>
             Redefine Your Workflow.
           </span>
         </motion.h1>
@@ -212,7 +212,7 @@ function HeroSection() {
                 color: 'var(--text-secondary)',
               }}
               onMouseOver={(e) => {
-                e.currentTarget.style.borderColor = isLight ? '#32143D' : '#00A6D6';
+                e.currentTarget.style.borderColor = isLight ? '#8B6508' : '#D4AF37';
                 e.currentTarget.style.color = 'var(--text-primary)';
                 e.currentTarget.style.transform = 'translateY(-1px)';
               }}
@@ -284,13 +284,13 @@ function FeatureToolsSection() {
                 className="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200"
                 style={{
                   background: active
-                    ? (isLight ? '#32143D' : '#00A6D6')
+                    ? (isLight ? '#8B6508' : '#D4AF37')
                     : 'transparent',
                   color: active
-                    ? '#FFFFFF'
-                    : (isLight ? '#77727E' : '#A1A1AA'),
+                    ? (isLight ? '#FFFFFF' : '#0A0A0B')
+                    : (isLight ? '#52525B' : '#A1A1AA'),
                   boxShadow: active
-                    ? (isLight ? '0 2px 10px rgba(50, 20, 61, 0.25)' : '0 2px 12px rgba(0, 166, 214, 0.35)')
+                    ? (isLight ? '0 2px 10px rgba(184, 134, 11, 0.25)' : '0 2px 12px rgba(212, 175, 55, 0.3)')
                     : 'none',
                 }}
               >
@@ -383,9 +383,9 @@ function SpatialWorkflow() {
               <div
                 className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transition-transform duration-300 group-hover:scale-110"
                 style={{
-                  background: isLight ? 'rgba(50, 20, 61, 0.08)' : 'rgba(0, 166, 214, 0.16)',
-                  border: isLight ? '1px solid rgba(50, 20, 61, 0.2)' : '1px solid rgba(0, 166, 214, 0.35)',
-                  color: isLight ? '#32143D' : '#00A6D6',
+                  background: isLight ? 'rgba(184, 134, 11, 0.08)' : 'rgba(212, 175, 55, 0.12)',
+                  border: isLight ? '1px solid rgba(184, 134, 11, 0.2)' : '1px solid rgba(212, 175, 55, 0.3)',
+                  color: isLight ? '#8B6508' : '#D4AF37',
                   position: 'relative',
                 }}
               >
@@ -393,8 +393,8 @@ function SpatialWorkflow() {
                 <span
                   className="absolute -top-2.5 -right-2.5 text-[11px] font-bold w-6 h-6 rounded-full flex items-center justify-center shadow-md"
                   style={{
-                    background: isLight ? '#F4B942' : '#FF2D75',
-                    color: isLight ? '#24212A' : '#FFFFFF',
+                    background: isLight ? '#B8860B' : '#D4AF37',
+                    color: isLight ? '#FFFFFF' : '#0A0A0B',
                   }}
                 >
                   {i + 1}
@@ -463,9 +463,9 @@ function SecuritySection() {
             <div
               className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"
               style={{
-                background: isLight ? 'rgba(73, 32, 82, 0.1)' : 'rgba(0, 166, 214, 0.16)',
-                border: isLight ? '1px solid rgba(73, 32, 82, 0.2)' : '1px solid rgba(0, 166, 214, 0.35)',
-                color: isLight ? '#492052' : '#00A6D6',
+                background: isLight ? 'rgba(184, 134, 11, 0.1)' : 'rgba(212, 175, 55, 0.14)',
+                border: isLight ? '1px solid rgba(184, 134, 11, 0.2)' : '1px solid rgba(212, 175, 55, 0.28)',
+                color: isLight ? '#8B6508' : '#D4AF37',
               }}
             >
               <f.icon className="w-5 h-5" />

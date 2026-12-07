@@ -2,13 +2,12 @@ import { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Layers, Menu, X, Image, FileText, Sparkles,
+  Menu, X, Image, FileText, Sparkles,
   Tag, User, LogOut, Settings, LayoutDashboard, ChevronDown,
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
 import ThemeToggle from './ThemeToggle';
-import useThemeStore from '../store/themeStore';
 import BrandLogo from './BrandLogo';
 
 const NAV_LINKS = [
@@ -23,7 +22,11 @@ function NavItem({ link }) {
     <NavLink
       to={link.to}
       className={({ isActive }) =>
-        `btn-ghost text-sm ${isActive ? 'text-[var(--text-primary)] bg-[var(--bg-elevated)]' : ''}`
+        `px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 ${
+          isActive
+            ? 'text-[var(--accent-gold)] bg-[var(--bg-elevated)] shadow-sm'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+        }`
       }
     >
       {link.label}
@@ -39,18 +42,18 @@ function UserMenu({ user, onLogout }) {
       <button
         id="user-menu-btn"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all"
         style={{
           background: 'var(--bg-elevated)',
-          border: '1px solid var(--border-subtle)',
+          border: '1px solid var(--border-medium)',
           color: 'var(--text-primary)',
         }}
         aria-haspopup="true"
         aria-expanded={open}
       >
         <div
-          className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-sm"
-          style={{ background: 'var(--btn-primary-bg)' }}
+          className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-sm"
+          style={{ background: 'var(--btn-primary-bg)', color: 'var(--btn-primary-text)' }}
         >
           {user.name[0].toUpperCase()}
         </div>
@@ -147,50 +150,54 @@ export default function Navbar() {
   }
 
   return (
-    <header
-      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-      style={{
-        background: scrolled ? 'var(--nav-bg)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(16px)' : 'none',
-        borderBottom: scrolled ? '1px solid var(--border-subtle)' : '1px solid transparent',
-      }}
-    >
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none transition-all duration-300 pt-3 px-3 sm:px-6">
+      <nav
+        className="pointer-events-auto max-w-5xl mx-auto h-14 sm:h-16 px-4 sm:px-6 rounded-full flex items-center justify-between transition-all duration-300"
+        style={{
+          background: scrolled ? 'var(--nav-bg)' : 'var(--card-glass)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          border: '1px solid var(--border-medium)',
+          boxShadow: scrolled
+            ? 'var(--shadow-md), 0 0 24px rgba(212, 175, 55, 0.08)'
+            : 'var(--shadow-sm)',
+        }}
+      >
         {/* Logo */}
         <BrandLogo size="md" />
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-1">
+        <div className="hidden md:flex items-center gap-1.5">
           {NAV_LINKS.map((link) => (
             <NavItem key={link.to} link={link} />
           ))}
         </div>
 
         {/* Desktop auth & Theme Toggle */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5">
           <ThemeToggle />
-
           {isAuthenticated && user ? (
             <UserMenu user={user} onLogout={handleLogout} />
           ) : (
             <>
-              <Link to="/signin" className="btn-ghost text-sm">Sign In</Link>
-              <Link to="/signup" className="btn-primary text-sm">Get Started</Link>
+              <Link to="/signin" className="btn-ghost text-xs sm:text-sm px-3 py-1.5">Sign In</Link>
+              <Link to="/signup" className="btn-primary text-xs sm:text-sm px-4 py-1.5 rounded-full">Get Started</Link>
             </>
           )}
         </div>
 
-        {/* Mobile menu button */}
+        {/* Mobile hamburger */}
         <div className="flex md:hidden items-center gap-2">
           <ThemeToggle />
           <button
             id="mobile-menu-btn"
-            className="btn-ghost p-2"
+            className="p-2 rounded-full transition-colors"
+            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </nav>
@@ -199,47 +206,59 @@ export default function Navbar() {
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden px-4 pb-4"
+            className="pointer-events-auto max-w-5xl mx-auto mt-2 rounded-2xl p-4 shadow-xl"
             style={{
-              background: 'var(--nav-bg)',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-medium)',
               backdropFilter: 'blur(20px)',
-              borderBottom: '1px solid var(--border-subtle)',
             }}
           >
-            <div className="flex flex-col gap-1 pt-2">
+            <div className="flex flex-col gap-1 mb-3">
               {NAV_LINKS.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all"
-                  style={{ color: 'var(--text-secondary)' }}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'text-[var(--accent-gold)] bg-[var(--bg-elevated)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]'
+                    }`
+                  }
                 >
                   <link.icon className="w-4 h-4" />
                   {link.label}
                 </NavLink>
               ))}
-              <div className="pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                {isAuthenticated && user ? (
-                  <>
-                    <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="btn-secondary text-sm justify-center">
-                      <LayoutDashboard className="w-4 h-4" /> Dashboard
-                    </Link>
-                    <button onClick={() => { setMobileOpen(false); handleLogout(); }} className="btn-ghost text-sm justify-center">
-                      <LogOut className="w-4 h-4" /> Sign Out
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link to="/signin" onClick={() => setMobileOpen(false)} className="btn-secondary text-sm justify-center">Sign In</Link>
-                    <Link to="/signup" onClick={() => setMobileOpen(false)} className="btn-primary text-sm justify-center">Get Started</Link>
-                  </>
-                )}
-              </div>
+            </div>
+            <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2">
+              {isAuthenticated && user ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-secondary justify-center text-sm"
+                  >
+                    <LayoutDashboard className="w-4 h-4" /> Dashboard
+                  </Link>
+                  <button
+                    onClick={() => { setMobileOpen(false); handleLogout(); }}
+                    className="btn-ghost justify-center text-sm border border-[var(--border-subtle)] rounded-lg"
+                  >
+                    <LogOut className="w-4 h-4" /> Sign Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/signin" onClick={() => setMobileOpen(false)} className="btn-secondary justify-center text-sm">Sign In</Link>
+                  <Link to="/signup" onClick={() => setMobileOpen(false)} className="btn-primary justify-center text-sm">Get Started</Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}

@@ -20,12 +20,12 @@ function ToolIcon({ iconName, isLight }) {
       className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110 shadow-sm"
       style={{
         background: isLight
-          ? 'linear-gradient(135deg, rgba(50, 20, 61, 0.08), rgba(244, 185, 66, 0.14))'
-          : 'linear-gradient(135deg, rgba(0, 166, 214, 0.16), rgba(255, 45, 117, 0.12))',
+          ? 'linear-gradient(135deg, rgba(184, 134, 11, 0.1), rgba(212, 175, 55, 0.08))'
+          : 'linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(245, 230, 190, 0.06))',
         border: isLight
-          ? '1px solid rgba(50, 20, 61, 0.18)'
-          : '1px solid rgba(0, 166, 214, 0.35)',
-        color: isLight ? '#32143D' : '#00A6D6',
+          ? '1px solid rgba(184, 134, 11, 0.22)'
+          : '1px solid rgba(212, 175, 55, 0.28)',
+        color: isLight ? '#8B6508' : '#D4AF37',
       }}
     >
       <Icon className="w-5 h-5" />
@@ -47,8 +47,8 @@ export default function ToolCard({ tool, compact = false }) {
           transformStyle: 'preserve-3d',
           background: isLight
             ? 'linear-gradient(145deg, #FFFFFF 0%, #FAFBFD 100%)'
-            : 'linear-gradient(145deg, #191D25 0%, #13161C 100%)',
-          borderColor: isLight ? '#D8DDE3' : '#292D36',
+            : 'linear-gradient(145deg, #18181B 0%, #111113 100%)',
+          borderColor: isLight ? '#E4E4E7' : 'rgba(255,255,255,0.07)',
         }}
         aria-label={`Open ${tool.name} tool`}
         tabIndex={0}
@@ -58,8 +58,8 @@ export default function ToolCard({ tool, compact = false }) {
           className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
           style={{
             background: isLight
-              ? 'radial-gradient(circle at top right, rgba(244, 185, 66, 0.15), transparent 70%)'
-              : 'radial-gradient(circle at top right, rgba(0, 166, 214, 0.16), rgba(255, 45, 117, 0.1) 70%, transparent 100%)',
+              ? 'radial-gradient(circle at top right, rgba(212, 175, 55, 0.12), transparent 70%)'
+              : 'radial-gradient(circle at top right, rgba(212, 175, 55, 0.1), rgba(245, 230, 190, 0.04) 70%, transparent 100%)',
           }}
         />
 
@@ -76,7 +76,7 @@ export default function ToolCard({ tool, compact = false }) {
           {/* Content with 3D popout */}
           <div style={{ transform: 'translateZ(18px)' }}>
             <h3
-              className="font-bold text-base mb-1.5 transition-colors group-hover:text-[var(--accent-electric)]"
+              className="font-bold text-base mb-1.5 transition-colors group-hover:text-[var(--accent-gold)]"
               style={{ color: 'var(--text-primary)' }}
             >
               {tool.name}
