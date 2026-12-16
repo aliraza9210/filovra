@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform, useMotionTemplate } from 'framer-motion';
 
 export default function TiltCard({
   children,
@@ -10,6 +10,7 @@ export default function TiltCard({
   ...props
 }) {
   const cardRef = useRef(null);
+  const innerRef = useRef(null);
   const [isHovered, setIsHovered] = useState(false);
 
   // Raw mouse coordinates normalized from -0.5 to 0.5
@@ -17,7 +18,7 @@ export default function TiltCard({
   const y = useMotionValue(0);
 
   // Springs for smooth physics animation
-  const springConfig = { damping: 18, stiffness: 220, mass: 0.6 };
+  const springConfig = { damping: 24, stiffness: 180, mass: 0.7 };
   const smoothX = useSpring(x, springConfig);
   const smoothY = useSpring(y, springConfig);
 
@@ -26,8 +27,9 @@ export default function TiltCard({
   const rotateY = useTransform(smoothX, [-0.5, 0.5], [-maxTilt, maxTilt]);
 
   // Glare position percentage (0% to 100%)
-  const glareX = useTransform(smoothX, [-0.5, 0.5], ['0%', '100%']);
-  const glareY = useTransform(smoothY, [-0.5, 0.5], ['0%', '100%']);
+  const glareX = useTransform(smoothX, [-0.5, 0.5], [0, 100]);
+  const glareY = useTransform(smoothY, [-0.5, 0.5], [0, 100]);
+  const glareBackground = useMotionTemplate`radial-gradient(circle 260px at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.12), transparent 75%)`;
 
   const handleMouseMove = (event) => {
     if (!cardRef.current) return;
@@ -40,6 +42,12 @@ export default function TiltCard({
 
     x.set(normalizedX);
     y.set(normalizedY);
+
+    // Feed the CSS spotlight (--mx/--my) on the card surface
+    if (innerRef.current) {
+      innerRef.current.style.setProperty('--mx', `${(mouseX / rect.width) * 100}%`);
+      innerRef.current.style.setProperty('--my', `${(mouseY / rect.height) * 100}%`);
+    }
   };
 
   const handleMouseEnter = () => {
@@ -66,6 +74,7 @@ export default function TiltCard({
       {...props}
     >
       <motion.div
+        ref={innerRef}
         style={{
           rotateX,
           rotateY,
@@ -84,8 +93,8 @@ export default function TiltCard({
           <motion.div
             className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-300"
             style={{
-              opacity: isHovered ? 0.8 : 0,
-              background: `radial-gradient(circle 220px at ${glareX} ${glareY}, rgba(255, 255, 255, 0.16), transparent 75%)`,
+              opacity: isHovered ? 0.6 : 0,
+              background: glareBackground,
               zIndex: 30,
             }}
           />
@@ -94,4 +103,3 @@ export default function TiltCard({
     </motion.div>
   );
 }
-

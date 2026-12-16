@@ -57,7 +57,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="8. Contact">
-            <p>Questions about these terms: <strong style={{ color: 'var(--text-primary)' }}>legal@filovra.com</strong></p>
+            <p>Questions about these terms: <strong style={{ color: 'var(--text-primary)' }}>legal@filovra.io</strong></p>
           </Section>
         </div>
       </div>

@@ -93,12 +93,41 @@ export default function ToolWorkspaceRunner({ tool }) {
     qrLight: '#ffffff',
     placeholderWidth: 600,
     placeholderHeight: 400,
-    placeholderBg: '#1e293b',
+    placeholderBg: '#23232B',
     placeholderText: 'Filovra Placeholder',
-    placeholderColor: '#a3e635',
+    placeholderColor: '#D4AF37',
     tolerance: 28,
     targetColor: '',
     useAutoBg: true,
+    strength: 3,
+    scale: 2,
+    blurRadius: 12,
+    saturation: 1.18,
+    smoothness: 0,
+    dpi: 150,
+    signerName: '',
+    signPosition: 'bottom-right',
+    signPage: '',
+    scanGrayscale: true,
+    flattenForm: false,
+    formValues: {},
+    mergeDirection: 'horizontal',
+    collageColumns: 2,
+    canvasGap: 10,
+    canvasBg: '#ffffff',
+    memeTopText: '',
+    memeBottomText: '',
+    memeFontSize: 0,
+    sigPosition: 'bottom-right',
+    sigScale: 25,
+    sigOpacity: 1,
+    regionX: 40,
+    regionY: 40,
+    regionWidth: 20,
+    regionHeight: 20,
+    editPage: 1,
+    editText: '',
+    coverColor: 'white',
   });
 
   const [processing, setProcessing] = useState(false);
@@ -114,10 +143,23 @@ export default function ToolWorkspaceRunner({ tool }) {
   const [bgImageFile, setBgImageFile] = useState(null);
   const [bgImagePreview, setBgImagePreview] = useState(null);
 
+  // PDF form fields (for pdf-forms two-step flow)
+  const [formFields, setFormFields] = useState(null);
+  const [formFieldsLoading, setFormFieldsLoading] = useState(false);
+
+  // Canvas editor controls (drawing-on-image / generate-signature)
+  const [brushColor, setBrushColor] = useState('#e63946');
+  const [brushSize, setBrushSize] = useState(6);
+  const drawCanvasRef = useRef(null);
+  const drawStateRef = useRef({ drawing: false, lastX: 0, lastY: 0, image: null });
+  const sigCanvasRef = useRef(null);
+  const sigStrokesRef = useRef([]);
+  const sigStateRef = useRef({ drawing: false, current: null });
+
   const canvasRef = useRef(null);
   const apiBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : '';
-  const isMultiple = ['bulk-compress', 'merge-pdf', 'jpg-to-pdf', 'images-to-pdf', 'compare-pdf', 'merge-photos', 'photo-collage'].includes(tool.id);
-  const isGenerator = ['qr-code-generator', 'placeholder-image'].includes(tool.id);
+  const isMultiple = ['bulk-compress', 'merge-pdf', 'jpg-to-pdf', 'images-to-pdf', 'compare-pdf', 'merge-photos', 'photo-collage', 'scan-to-pdf'].includes(tool.id);
+  const isGenerator = ['qr-code-generator', 'placeholder-image', 'generate-signature'].includes(tool.id);
   const isTextTool = ['text-to-pdf', 'ai-pdf-summarizer', 'translate-pdf', 'pdf-to-markdown', 'ask-pdf'].includes(tool.id);
 
   // Set default format based on tool
@@ -164,6 +206,7 @@ export default function ToolWorkspaceRunner({ tool }) {
     setResult(null);
     setError(null);
     setProgress(0);
+    setFormFields(null);
     setBgImageFile(null);
     if (bgImagePreview) {
       try {
@@ -199,11 +242,11 @@ export default function ToolWorkspaceRunner({ tool }) {
     const ctx = canvas.getContext('2d');
 
     // Background
-    ctx.fillStyle = options.placeholderBg || '#1e293b';
+    ctx.fillStyle = options.placeholderBg || '#23232B';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Text
-    ctx.fillStyle = options.placeholderColor || '#a3e635';
+    ctx.fillStyle = options.placeholderColor || '#D4AF37';
     ctx.font = `bold ${Math.max(16, Math.floor(canvas.width / 18))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -234,6 +277,49 @@ export default function ToolWorkspaceRunner({ tool }) {
     }
   }, [tool.id, files]);
 
+  // PDF Forms: fetch the fillable field list as soon as a PDF is selected
+  useEffect(() => {
+    if (tool.id !== 'pdf-forms' || files.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      setFormFieldsLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append('file', files[0].file);
+        fd.append('action', 'list');
+        const res = await fetch(`${apiBase}/api/process/pdf/pdf-forms`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!cancelled) {
+          if (res.ok && data.success) {
+            setFormFields(data.data?.fields || []);
+            const initial = {};
+            (data.data?.fields || []).forEach((f) => {
+              if (f.type === 'textfield') initial[f.name] = f.value || '';
+              else if (f.type === 'checkbox') initial[f.name] = Boolean(f.value);
+              else if (Array.isArray(f.value)) initial[f.name] = f.value[0] || '';
+              else initial[f.name] = f.value || '';
+            });
+            setOptions((o) => ({ ...o, formValues: initial }));
+          } else {
+            setFormFields([]);
+            setError(data.message || 'Could not read form fields from this PDF.');
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setFormFields([]);
+          setError(`Could not read form fields: ${err.message}`);
+        }
+      } finally {
+        if (!cancelled) setFormFieldsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool.id, files]);
+
   // ─── Client-Side AI Background Removal & Replacement ───────────────────────
   const AI_BG_TOOLS = ['remove-background', 'transparent-png', 'remove-white-bg', 'change-background'];
 
@@ -254,7 +340,7 @@ export default function ToolWorkspaceRunner({ tool }) {
         tool.id === 'change-background'
           ? 'Loading AI model… isolating subject to apply new background.'
           : 'Loading AI model… this may take a few seconds on first use.',
-        { icon: '🤖', duration: 4000 }
+        { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-electric)' }} />, duration: 4000 }
       );
 
       const removeBg = await loadRemoveBgLib();
@@ -374,6 +460,338 @@ export default function ToolWorkspaceRunner({ tool }) {
     }
   }, [files, tool.id, changeBgMode, changeBgColor, bgImageFile, bgImagePreview]);
 
+  // ─── Client-Side Canvas Tools ─────────────────────────────────────────────
+  const CANVAS_TOOLS = ['merge-photos', 'photo-collage', 'meme-generator', 'merge-photo-signature', 'drawing-on-image'];
+
+  const loadImageEl = (src) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Failed to load an image.'));
+      img.src = src;
+    });
+
+  const canvasToResult = (canvas, filename, mimeType = 'image/png') =>
+    new Promise((resolve) => {
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        setResult({
+          file: {
+            filename,
+            size: blob.size,
+            mimeType,
+            downloadUrl: url,
+            token: null,
+            _isBlobUrl: true,
+          },
+        });
+        resolve();
+      }, mimeType);
+    });
+
+  const handleCanvasTool = async () => {
+    setError(null);
+    setProcessing(true);
+    setProgress(20);
+    try {
+      const baseName = (files[0]?.name || 'image').replace(/\.[^.]+$/, '');
+      const gap = Math.max(0, Math.min(200, parseInt(options.canvasGap, 10) || 0));
+      const bg = options.canvasBg || '#ffffff';
+
+      if (tool.id === 'merge-photos') {
+        if (files.length < 2) throw new Error('Please select at least 2 photos to merge.');
+        const imgs = [];
+        for (const f of files) imgs.push(await loadImageEl(f.preview));
+        setProgress(50);
+        const horizontal = options.mergeDirection !== 'vertical';
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (horizontal) {
+          const targetH = Math.min(1600, Math.max(...imgs.map((i) => i.naturalHeight)));
+          const scaled = imgs.map((i) => ({ img: i, w: Math.round((i.naturalWidth / i.naturalHeight) * targetH), h: targetH }));
+          canvas.width = Math.min(6000, scaled.reduce((s, x) => s + x.w, 0) + gap * (scaled.length - 1));
+          canvas.height = targetH;
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          let x = 0;
+          for (const s of scaled) {
+            ctx.drawImage(s.img, x, 0, s.w, s.h);
+            x += s.w + gap;
+          }
+        } else {
+          const targetW = Math.min(1600, Math.max(...imgs.map((i) => i.naturalWidth)));
+          const scaled = imgs.map((i) => ({ img: i, w: targetW, h: Math.round((i.naturalHeight / i.naturalWidth) * targetW) }));
+          canvas.width = targetW;
+          canvas.height = Math.min(6000, scaled.reduce((s, x) => s + x.h, 0) + gap * (scaled.length - 1));
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          let y = 0;
+          for (const s of scaled) {
+            ctx.drawImage(s.img, 0, y, s.w, s.h);
+            y += s.h + gap;
+          }
+        }
+        await canvasToResult(canvas, `${baseName}_merged.png`);
+      } else if (tool.id === 'photo-collage') {
+        if (files.length < 2) throw new Error('Please select at least 2 photos for a collage.');
+        const imgs = [];
+        for (const f of files) imgs.push(await loadImageEl(f.preview));
+        setProgress(50);
+        const cols = Math.max(1, Math.min(6, parseInt(options.collageColumns, 10) || 2));
+        const rows = Math.ceil(imgs.length / cols);
+        const cell = 600;
+        const canvas = document.createElement('canvas');
+        canvas.width = cols * cell + gap * (cols + 1);
+        canvas.height = rows * cell + gap * (rows + 1);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        imgs.forEach((img, idx) => {
+          const cx = gap + (idx % cols) * (cell + gap);
+          const cy = gap + Math.floor(idx / cols) * (cell + gap);
+          // cover-crop into the cell
+          const scale = Math.max(cell / img.naturalWidth, cell / img.naturalHeight);
+          const dw = img.naturalWidth * scale;
+          const dh = img.naturalHeight * scale;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(cx, cy, cell, cell);
+          ctx.clip();
+          ctx.drawImage(img, cx + (cell - dw) / 2, cy + (cell - dh) / 2, dw, dh);
+          ctx.restore();
+        });
+        await canvasToResult(canvas, `${baseName}_collage.png`);
+      } else if (tool.id === 'meme-generator') {
+        if (!files[0]) throw new Error('Please upload an image first.');
+        const img = await loadImageEl(files[0].preview);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const fontSize = parseInt(options.memeFontSize, 10) > 0
+          ? parseInt(options.memeFontSize, 10)
+          : Math.max(20, Math.floor(canvas.width / 10));
+        ctx.font = `bold ${fontSize}px Impact, "Arial Black", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = Math.max(2, Math.floor(fontSize / 8));
+        ctx.lineJoin = 'round';
+        const wrap = (text) => {
+          const words = String(text || '').toUpperCase().split(/\s+/).filter(Boolean);
+          const lines = [];
+          let line = '';
+          for (const w of words) {
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width > canvas.width * 0.92 && line) {
+              lines.push(line);
+              line = w;
+            } else line = test;
+          }
+          if (line) lines.push(line);
+          return lines;
+        };
+        const topLines = wrap(options.memeTopText);
+        topLines.forEach((line, i) => {
+          const y = fontSize * 1.15 * (i + 1);
+          ctx.strokeText(line, canvas.width / 2, y);
+          ctx.fillText(line, canvas.width / 2, y);
+        });
+        const bottomLines = wrap(options.memeBottomText);
+        bottomLines.forEach((line, i) => {
+          const y = canvas.height - fontSize * 0.35 - fontSize * 1.15 * (bottomLines.length - 1 - i);
+          ctx.strokeText(line, canvas.width / 2, y);
+          ctx.fillText(line, canvas.width / 2, y);
+        });
+        await canvasToResult(canvas, `${baseName}_meme.png`);
+      } else if (tool.id === 'merge-photo-signature') {
+        if (!files[0]) throw new Error('Please upload a photo first.');
+        if (!bgImageFile) throw new Error('Please upload a signature image to merge onto the photo.');
+        const photo = await loadImageEl(files[0].preview);
+        const sig = await loadImageEl(bgImagePreview);
+        const canvas = document.createElement('canvas');
+        canvas.width = photo.naturalWidth;
+        canvas.height = photo.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(photo, 0, 0);
+        const sigW = Math.round((Math.max(5, Math.min(90, parseInt(options.sigScale, 10) || 25)) / 100) * canvas.width);
+        const sigH = Math.round((sig.naturalHeight / sig.naturalWidth) * sigW);
+        const margin = Math.round(canvas.width * 0.03);
+        let x = canvas.width - margin - sigW;
+        let y = canvas.height - margin - sigH;
+        if (options.sigPosition === 'bottom-left') x = margin;
+        else if (options.sigPosition === 'bottom-center') x = (canvas.width - sigW) / 2;
+        else if (options.sigPosition === 'top-right') y = margin;
+        else if (options.sigPosition === 'top-left') { x = margin; y = margin; }
+        ctx.globalAlpha = Math.max(0.1, Math.min(1, parseFloat(options.sigOpacity) || 1));
+        ctx.drawImage(sig, x, y, sigW, sigH);
+        ctx.globalAlpha = 1;
+        await canvasToResult(canvas, `${baseName}_signed.png`);
+      } else if (tool.id === 'drawing-on-image') {
+        if (!drawCanvasRef.current) throw new Error('Drawing canvas is not ready yet.');
+        await canvasToResult(drawCanvasRef.current, `${baseName}_drawn.png`);
+      }
+
+      setProgress(100);
+      toast.success(`${tool.name} completed successfully!`);
+    } catch (err) {
+      setError(err.message);
+      toast.error(err.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // Drawing editor: paint the uploaded image onto the editor canvas
+  useEffect(() => {
+    if (tool.id !== 'drawing-on-image' || files.length === 0 || !drawCanvasRef.current) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const img = await loadImageEl(files[0].preview);
+        if (cancelled || !drawCanvasRef.current) return;
+        const canvas = drawCanvasRef.current;
+        const maxDim = 2000;
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        drawStateRef.current.image = img;
+      } catch (_) {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool.id, files]);
+
+  const canvasPointerPos = (canvas, e) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  };
+
+  const onDrawPointerDown = (e) => {
+    const canvas = drawCanvasRef.current;
+    if (!canvas) return;
+    canvas.setPointerCapture(e.pointerId);
+    const pos = canvasPointerPos(canvas, e);
+    drawStateRef.current = { ...drawStateRef.current, drawing: true, lastX: pos.x, lastY: pos.y };
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = brushColor;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, brushSize / 2, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const onDrawPointerMove = (e) => {
+    const canvas = drawCanvasRef.current;
+    if (!canvas || !drawStateRef.current.drawing) return;
+    const pos = canvasPointerPos(canvas, e);
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = brushColor;
+    ctx.lineWidth = brushSize;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(drawStateRef.current.lastX, drawStateRef.current.lastY);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    drawStateRef.current.lastX = pos.x;
+    drawStateRef.current.lastY = pos.y;
+  };
+
+  const onDrawPointerUp = () => {
+    drawStateRef.current.drawing = false;
+  };
+
+  const clearDrawing = () => {
+    const canvas = drawCanvasRef.current;
+    const img = drawStateRef.current.image;
+    if (!canvas || !img) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  };
+
+  // Signature pad (generate-signature)
+  useEffect(() => {
+    if (tool.id !== 'generate-signature' || !sigCanvasRef.current) return;
+    const canvas = sigCanvasRef.current;
+    canvas.width = 800;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    sigStrokesRef.current = [];
+  }, [tool.id]);
+
+  const onSigPointerDown = (e) => {
+    const canvas = sigCanvasRef.current;
+    if (!canvas) return;
+    canvas.setPointerCapture(e.pointerId);
+    const pos = canvasPointerPos(canvas, e);
+    sigStateRef.current = { drawing: true, current: [pos] };
+    sigStrokesRef.current.push(sigStateRef.current.current);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = brushColor;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, brushSize / 2, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const onSigPointerMove = (e) => {
+    const canvas = sigCanvasRef.current;
+    if (!canvas || !sigStateRef.current.drawing) return;
+    const pos = canvasPointerPos(canvas, e);
+    const current = sigStateRef.current.current;
+    const last = current[current.length - 1];
+    current.push(pos);
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = brushColor;
+    ctx.lineWidth = brushSize;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+  };
+
+  const onSigPointerUp = () => {
+    sigStateRef.current.drawing = false;
+  };
+
+  const clearSignature = () => {
+    const canvas = sigCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    sigStrokesRef.current = [];
+  };
+
+  const downloadSignatureSvg = () => {
+    const strokes = sigStrokesRef.current.filter((s) => s.length > 1);
+    if (strokes.length === 0) {
+      toast.error('Draw your signature first.');
+      return;
+    }
+    const paths = strokes
+      .map((s) => `M ${s.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ')}`)
+      .map((d) => `<path d="${d}" fill="none" stroke="${brushColor}" stroke-width="${brushSize}" stroke-linecap="round" stroke-linejoin="round"/>`)
+      .join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300">${paths}</svg>`;
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const link = document.createElement('a');
+    link.download = 'signature_filovra.svg';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    toast.success('Downloaded signature SVG!');
+  };
+
   // Submit Processing Job
   const handleProcess = async () => {
     setError(null);
@@ -388,7 +806,12 @@ export default function ToolWorkspaceRunner({ tool }) {
       const formData = new FormData();
 
       // Append files
-      if (isMultiple) {
+      if (tool.id === 'sign-pdf') {
+        // PDF first, signature image second — both under 'files' so the
+        // server receives them in this order.
+        if (files[0]) formData.append('files', files[0].file);
+        if (bgImageFile) formData.append('files', bgImageFile);
+      } else if (isMultiple) {
         files.forEach((f) => formData.append('files', f.file));
       } else if (files.length > 0) {
         formData.append('file', files[0].file);
@@ -550,7 +973,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                       step="10"
                       value={options.qrSize}
                       onChange={(e) => setOptions({ ...options, qrSize: parseInt(e.target.value, 10) })}
-                      className="w-full accent-lime-400"
+                      className="w-full accent-sky-500"
                     />
                   </div>
                 </>
@@ -610,22 +1033,94 @@ export default function ToolWorkspaceRunner({ tool }) {
                 </>
               )}
 
+              {tool.id === 'generate-signature' && (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs uppercase font-semibold text-muted block mb-1">Pen Color</label>
+                      <input
+                        type="color"
+                        className="w-full h-10 rounded cursor-pointer bg-transparent border border-white/10"
+                        value={brushColor}
+                        onChange={(e) => setBrushColor(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs uppercase font-semibold text-muted block mb-1">Pen Size: {brushSize}px</label>
+                      <input
+                        type="range"
+                        min="1"
+                        max="20"
+                        value={brushSize}
+                        onChange={(e) => setBrushSize(parseInt(e.target.value, 10))}
+                        className="w-full accent-sky-500"
+                      />
+                    </div>
+                  </div>
+                  <button type="button" onClick={clearSignature} className="btn-secondary text-xs py-2 px-3 w-full">
+                    Clear Signature
+                  </button>
+                  <p className="text-[11px] text-muted">
+                    Draw your signature on the pad with your mouse or finger. Download it as a transparent PNG or a scalable SVG, then use it with Sign PDF or Merge Photo &amp; Signature.
+                  </p>
+                </>
+              )}
+
               <div className="pt-3">
-                <button
-                  type="button"
-                  onClick={() => downloadCanvasImage('png')}
-                  className="btn-primary w-full flex items-center justify-center gap-2"
-                >
-                  <Download className="w-4 h-4" /> Download PNG
-                </button>
+                {tool.id === 'generate-signature' ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!sigCanvasRef.current) return;
+                        const link = document.createElement('a');
+                        link.download = 'signature_filovra.png';
+                        link.href = sigCanvasRef.current.toDataURL('image/png');
+                        link.click();
+                        toast.success('Downloaded signature PNG!');
+                      }}
+                      className="btn-primary flex items-center justify-center gap-2"
+                    >
+                      <Download className="w-4 h-4" /> Download PNG
+                    </button>
+                    <button
+                      type="button"
+                      onClick={downloadSignatureSvg}
+                      className="btn-secondary flex items-center justify-center gap-2"
+                    >
+                      <Download className="w-4 h-4" /> Download SVG
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => downloadCanvasImage('png')}
+                    className="btn-primary w-full flex items-center justify-center gap-2"
+                  >
+                    <Download className="w-4 h-4" /> Download PNG
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Live Canvas Preview */}
             <div className="card-depth p-6 flex flex-col items-center justify-center min-h-[300px]">
-              <h4 className="text-xs font-semibold uppercase text-muted mb-4">Live Preview</h4>
+              <h4 className="text-xs font-semibold uppercase text-muted mb-4">
+                {tool.id === 'generate-signature' ? 'Signature Pad — draw here' : 'Live Preview'}
+              </h4>
               <div className="p-4 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-subtle)] max-w-full overflow-auto">
-                <canvas ref={canvasRef} className="max-w-full h-auto rounded shadow-lg" />
+                {tool.id === 'generate-signature' ? (
+                  <canvas
+                    ref={sigCanvasRef}
+                    className="max-w-full h-auto rounded shadow-lg bg-white touch-none cursor-crosshair"
+                    onPointerDown={onSigPointerDown}
+                    onPointerMove={onSigPointerMove}
+                    onPointerUp={onSigPointerUp}
+                    onPointerLeave={onSigPointerUp}
+                  />
+                ) : (
+                  <canvas ref={canvasRef} className="max-w-full h-auto rounded shadow-lg" />
+                )}
               </div>
             </div>
           </div>
@@ -647,13 +1142,13 @@ export default function ToolWorkspaceRunner({ tool }) {
             style={{
               minHeight: '270px',
               borderColor: isDragActive
-                ? (isLight ? '#F4B942' : '#00A6D6')
+                ? (isLight ? '#D4AF37' : '#D4AF37')
                 : 'var(--border-medium)',
               background: isDragActive
-                ? (isLight ? 'rgba(244, 185, 66, 0.12)' : 'rgba(0, 166, 214, 0.14)')
+                ? (isLight ? 'rgba(212, 175, 55, 0.12)' : 'rgba(212, 175, 55, 0.14)')
                 : 'var(--bg-secondary)',
               boxShadow: isDragActive
-                ? (isLight ? '0 0 30px rgba(244, 185, 66, 0.35)' : '0 0 32px rgba(0, 166, 214, 0.35)')
+                ? (isLight ? '0 0 30px rgba(212, 175, 55, 0.35)' : '0 0 32px rgba(212, 175, 55, 0.35)')
                 : 'var(--shadow-sm)',
             }}
           >
@@ -661,9 +1156,9 @@ export default function ToolWorkspaceRunner({ tool }) {
             <div
               className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110 shadow-sm"
               style={{
-                background: isLight ? 'rgba(50, 20, 61, 0.08)' : 'rgba(0, 166, 214, 0.16)',
-                border: isLight ? '1px solid rgba(50, 20, 61, 0.2)' : '1px solid rgba(0, 166, 214, 0.35)',
-                color: isLight ? '#32143D' : '#00A6D6',
+                background: isLight ? 'rgba(40, 32, 12, 0.08)' : 'rgba(212, 175, 55, 0.16)',
+                border: isLight ? '1px solid rgba(40, 32, 12, 0.2)' : '1px solid rgba(212, 175, 55, 0.35)',
+                color: isLight ? '#A67C00' : '#D4AF37',
               }}
             >
               <Upload className="w-8 h-8" />
@@ -734,7 +1229,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                 />
               ) : (
                 <div className="w-12 h-12 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                  <FileText className="w-6 h-6 text-lime-400" />
+                  <FileText className="w-6 h-6 text-[var(--accent-electric)]" />
                 </div>
               )}
               <div className="truncate">
@@ -776,7 +1271,7 @@ export default function ToolWorkspaceRunner({ tool }) {
           {/* Tool-specific interactive controls */}
           <div className="card-depth p-6 space-y-5">
             <h3 className="text-sm font-semibold uppercase text-muted flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-lime-400" /> Tool Settings
+              <Sliders className="w-4 h-4 text-[var(--accent-electric)]" /> Tool Settings
             </h3>
 
             {/* Resize Image */}
@@ -840,7 +1335,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                     }
                     className={`btn-secondary text-xs py-2 px-3.5 ${
                       options.angle === act.angle && options.flipH === act.flipH && options.flipV === act.flipV
-                        ? 'border-lime-400 text-lime-400 bg-lime-400/10'
+                        ? 'border-[var(--accent-electric)] text-[var(--accent-electric)] bg-[var(--accent-soft)]'
                         : ''
                     }`}
                   >
@@ -871,7 +1366,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                     max="72"
                     value={options.fontSize}
                     onChange={(e) => setOptions({ ...options, fontSize: e.target.value })}
-                    className="w-full accent-lime-400"
+                    className="w-full accent-sky-500"
                   />
                 </div>
               </div>
@@ -891,7 +1386,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                         onClick={() => setOptions({ ...options, useAutoBg: true, targetColor: '' })}
                         className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
                           options.useAutoBg
-                            ? 'bg-lime-400 text-black shadow-md'
+                            ? 'bg-[var(--accent-primary)] text-[#1A1405] shadow-md'
                             : 'bg-white/5 border border-white/10 text-muted'
                         }`}
                       >
@@ -902,7 +1397,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                         onClick={() => setOptions({ ...options, useAutoBg: false, targetColor: options.targetColor || '#ffffff' })}
                         className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
                           !options.useAutoBg
-                            ? 'bg-lime-400 text-black shadow-md'
+                            ? 'bg-[var(--accent-primary)] text-[#1A1405] shadow-md'
                             : 'bg-white/5 border border-white/10 text-muted'
                         }`}
                       >
@@ -932,7 +1427,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="font-semibold text-muted">Removal Tolerance / Sensitivity: {options.tolerance || 28}%</span>
-                    <span className="text-lime-400">
+                    <span className="text-[var(--accent-electric)]">
                       {(options.tolerance || 28) < 20 ? 'Gentle (Preserves soft details)' : (options.tolerance || 28) < 45 ? 'Balanced (Recommended)' : 'Aggressive Cut'}
                     </span>
                   </div>
@@ -942,10 +1437,10 @@ export default function ToolWorkspaceRunner({ tool }) {
                     max="65"
                     value={options.tolerance || 28}
                     onChange={(e) => setOptions({ ...options, tolerance: parseInt(e.target.value, 10) })}
-                    className="w-full accent-lime-400"
+                    className="w-full accent-sky-500"
                   />
                   <p className="text-[11px] text-muted mt-2 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-lime-400 shrink-0" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--accent-electric)] shrink-0" />
                     Subject facial protection active: Boundary flood-fill preserves inner face, eyes, and beard details.
                   </p>
                 </div>
@@ -965,7 +1460,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                       onClick={() => setChangeBgMode('color')}
                       className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-semibold transition-all ${
                         changeBgMode === 'color'
-                          ? 'border-lime-400 bg-lime-400/10 text-lime-400 shadow-sm'
+                          ? 'border-[var(--accent-electric)] bg-[var(--accent-soft)] text-[var(--accent-electric)] shadow-sm'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-muted hover:border-white/20'
                       }`}
                     >
@@ -978,7 +1473,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                       onClick={() => setChangeBgMode('image')}
                       className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-semibold transition-all ${
                         changeBgMode === 'image'
-                          ? 'border-lime-400 bg-lime-400/10 text-lime-400 shadow-sm'
+                          ? 'border-[var(--accent-electric)] bg-[var(--accent-soft)] text-[var(--accent-electric)] shadow-sm'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-muted hover:border-white/20'
                       }`}
                     >
@@ -1020,7 +1515,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                           onClick={() => setChangeBgColor(preset.hex)}
                           className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-all ${
                             changeBgColor.toLowerCase() === preset.hex.toLowerCase()
-                              ? 'border-lime-400 bg-lime-400/15 text-white ring-1 ring-lime-400'
+                              ? 'border-[var(--accent-electric)] bg-[var(--accent-soft-strong)] text-white ring-1 ring-[var(--accent-electric)]'
                               : 'border-white/10 bg-black/20 text-muted hover:border-white/25'
                           }`}
                         >
@@ -1070,9 +1565,9 @@ export default function ToolWorkspaceRunner({ tool }) {
                     </label>
 
                     {!bgImagePreview ? (
-                      <label className="border-2 border-dashed border-[var(--border-medium)] hover:border-lime-400 rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center transition-all bg-black/10 hover:bg-lime-400/5 group">
-                        <Upload className="w-7 h-7 text-muted group-hover:text-lime-400 mb-2 transition-colors" />
-                        <span className="text-xs font-semibold text-white group-hover:text-lime-400">
+                      <label className="border-2 border-dashed border-[var(--border-medium)] hover:border-[var(--accent-electric)] rounded-xl p-6 text-center cursor-pointer flex flex-col items-center justify-center transition-all bg-black/10 hover:bg-[var(--accent-soft)] group">
+                        <Upload className="w-7 h-7 text-muted group-hover:text-[var(--accent-electric)] mb-2 transition-colors" />
+                        <span className="text-xs font-semibold text-white group-hover:text-[var(--accent-electric)]">
                           Click to select background photo
                         </span>
                         <span className="text-[11px] text-muted mt-0.5">
@@ -1144,10 +1639,523 @@ export default function ToolWorkspaceRunner({ tool }) {
                 )}
 
                 <div className="flex items-center gap-2 text-[11px] text-muted">
-                  <Sparkles className="w-3.5 h-3.5 text-lime-400 shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-electric)] shrink-0" />
                   <span>
                     AI will automatically extract the subject from your main photo and place it seamlessly onto your chosen {changeBgMode === 'color' ? 'color' : 'backdrop image'}.
                   </span>
+                </div>
+              </div>
+            )}
+
+            {/* Merge Photos */}
+            {tool.id === 'merge-photos' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">Merge Direction</label>
+                  <div className="flex gap-2">
+                    {[
+                      { id: 'horizontal', label: 'Side by Side' },
+                      { id: 'vertical', label: 'Top to Bottom' },
+                    ].map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setOptions({ ...options, mergeDirection: d.id })}
+                        className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                          options.mergeDirection === d.id
+                            ? 'bg-[var(--accent-primary)] text-[#1A1405] shadow-md'
+                            : 'bg-white/5 border border-white/10 text-muted'
+                        }`}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Gap Between Photos: {options.canvasGap}px</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={options.canvasGap}
+                      onChange={(e) => setOptions({ ...options, canvasGap: e.target.value })}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Background Color</label>
+                    <input
+                      type="color"
+                      className="w-full h-10 rounded cursor-pointer bg-transparent border border-white/10"
+                      value={options.canvasBg}
+                      onChange={(e) => setOptions({ ...options, canvasBg: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted">Add 2 or more photos above — they are scaled to a common {options.mergeDirection === 'vertical' ? 'width' : 'height'} and stitched together.</p>
+              </div>
+            )}
+
+            {/* Photo Collage */}
+            {tool.id === 'photo-collage' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Columns: {options.collageColumns}</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="6"
+                      value={options.collageColumns}
+                      onChange={(e) => setOptions({ ...options, collageColumns: e.target.value })}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Gap: {options.canvasGap}px</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="60"
+                      value={options.canvasGap}
+                      onChange={(e) => setOptions({ ...options, canvasGap: e.target.value })}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Background Color</label>
+                    <input
+                      type="color"
+                      className="w-full h-10 rounded cursor-pointer bg-transparent border border-white/10"
+                      value={options.canvasBg}
+                      onChange={(e) => setOptions({ ...options, canvasBg: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted">Photos are centre-cropped into square grid cells.</p>
+              </div>
+            )}
+
+            {/* Meme Generator */}
+            {tool.id === 'meme-generator' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">Top Text</label>
+                  <input
+                    type="text"
+                    className="input-field w-full text-sm"
+                    placeholder="TOP TEXT"
+                    value={options.memeTopText}
+                    onChange={(e) => setOptions({ ...options, memeTopText: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">Bottom Text</label>
+                  <input
+                    type="text"
+                    className="input-field w-full text-sm"
+                    placeholder="BOTTOM TEXT"
+                    value={options.memeBottomText}
+                    onChange={(e) => setOptions({ ...options, memeBottomText: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">
+                    Font Size: {parseInt(options.memeFontSize, 10) > 0 ? `${options.memeFontSize}px` : 'Auto'}
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="160"
+                    step="4"
+                    value={options.memeFontSize}
+                    onChange={(e) => setOptions({ ...options, memeFontSize: e.target.value })}
+                    className="w-full accent-sky-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Draw on Image */}
+            {tool.id === 'drawing-on-image' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4 items-end">
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Brush Color</label>
+                    <input
+                      type="color"
+                      className="w-full h-10 rounded cursor-pointer bg-transparent border border-white/10"
+                      value={brushColor}
+                      onChange={(e) => setBrushColor(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Brush Size: {brushSize}px</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="40"
+                      value={brushSize}
+                      onChange={(e) => setBrushSize(parseInt(e.target.value, 10))}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                  <button type="button" onClick={clearDrawing} className="btn-secondary text-xs py-2 px-3">
+                    Clear Drawing
+                  </button>
+                </div>
+                <div className="rounded-xl overflow-hidden border border-white/10 bg-black/20 flex items-center justify-center">
+                  <canvas
+                    ref={drawCanvasRef}
+                    className="max-w-full h-auto touch-none cursor-crosshair"
+                    onPointerDown={onDrawPointerDown}
+                    onPointerMove={onDrawPointerMove}
+                    onPointerUp={onDrawPointerUp}
+                    onPointerLeave={onDrawPointerUp}
+                  />
+                </div>
+                <p className="text-[11px] text-muted">Draw directly on the image with your mouse or finger, then run the tool to download the result.</p>
+              </div>
+            )}
+
+            {/* Merge Photo & Signature */}
+            {tool.id === 'merge-photo-signature' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">Signature Image</label>
+                  {!bgImagePreview ? (
+                    <label className="border-2 border-dashed border-[var(--border-medium)] hover:border-[var(--accent-electric)] rounded-xl p-4 text-center cursor-pointer flex flex-col items-center justify-center transition-all bg-black/10 hover:bg-[var(--accent-soft)]">
+                      <Upload className="w-6 h-6 text-muted mb-1" />
+                      <span className="text-xs font-semibold">Click to upload a signature image (transparent PNG works best — create one with Generate Signature)</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setBgImageFile(file);
+                            setBgImagePreview(URL.createObjectURL(file));
+                          }
+                        }}
+                      />
+                    </label>
+                  ) : (
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-black/30 border border-white/10">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <img src={bgImagePreview} alt="Signature preview" className="h-10 object-contain rounded bg-white/80 px-1 shrink-0" />
+                        <p className="text-xs font-semibold truncate max-w-xs">{bgImageFile?.name}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBgImageFile(null);
+                          if (bgImagePreview) URL.revokeObjectURL(bgImagePreview);
+                          setBgImagePreview(null);
+                        }}
+                        className="text-rose-400 hover:text-rose-300 p-1.5"
+                        title="Remove signature image"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Position</label>
+                    <select
+                      className="input-field w-full text-sm"
+                      value={options.sigPosition}
+                      onChange={(e) => setOptions({ ...options, sigPosition: e.target.value })}
+                    >
+                      <option value="bottom-right">Bottom Right</option>
+                      <option value="bottom-left">Bottom Left</option>
+                      <option value="bottom-center">Bottom Center</option>
+                      <option value="top-right">Top Right</option>
+                      <option value="top-left">Top Left</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Signature Width: {options.sigScale}%</label>
+                    <input
+                      type="range"
+                      min="5"
+                      max="90"
+                      value={options.sigScale}
+                      onChange={(e) => setOptions({ ...options, sigScale: e.target.value })}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Opacity: {Number(options.sigOpacity).toFixed(2)}</label>
+                    <input
+                      type="range"
+                      min="0.1"
+                      max="1"
+                      step="0.05"
+                      value={options.sigOpacity}
+                      onChange={(e) => setOptions({ ...options, sigOpacity: e.target.value })}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Erase / Inpaint region tools */}
+            {['remove-watermark', 'remove-logo', 'erase-object'].includes(tool.id) && (
+              <div className="space-y-4">
+                <p className="text-xs text-muted">
+                  Describe the rectangular area to erase, in percent of the image size (measured from the top-left corner). The area is filled in from the surrounding pixels.
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {[
+                    { key: 'regionX', label: 'Left (X %)' },
+                    { key: 'regionY', label: 'Top (Y %)' },
+                    { key: 'regionWidth', label: 'Width %' },
+                    { key: 'regionHeight', label: 'Height %' },
+                  ].map((ctl) => (
+                    <div key={ctl.key}>
+                      <label className="text-xs font-semibold text-muted block mb-1">{ctl.label}: {options[ctl.key]}</label>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={options[ctl.key]}
+                        onChange={(e) => setOptions({ ...options, [ctl.key]: e.target.value })}
+                        className="w-full accent-sky-500"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted">
+                  Tip: measure roughly — e.g. a watermark in the bottom-right corner is around X 70, Y 85, Width 28, Height 12. Works best on textured or gradient backgrounds.
+                </p>
+              </div>
+            )}
+
+            {/* Old Photo Enhancer */}
+            {tool.id === 'old-photo-enhancer' && (
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-semibold text-muted">Restoration Strength: {Number(options.strength || 1).toFixed(1)}</span>
+                  <span className="text-[var(--accent-electric)]">
+                    {Number(options.strength || 1) < 0.8 ? 'Gentle' : Number(options.strength || 1) < 1.4 ? 'Balanced (Recommended)' : 'Strong'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="2"
+                  step="0.1"
+                  value={options.strength || 1}
+                  onChange={(e) => setOptions({ ...options, strength: e.target.value })}
+                  className="w-full accent-sky-500"
+                />
+                <p className="text-[11px] text-muted mt-2">
+                  Corrects age yellowing (white balance), recovers faded contrast, and reduces grain.
+                </p>
+              </div>
+            )}
+
+            {/* Edit PDF (overlay) */}
+            {tool.id === 'edit-pdf' && (
+              <div className="space-y-4">
+                <p className="text-xs text-muted">
+                  Cover a rectangular area of a page and write new text over it. Coordinates are in percent of the page size, measured from the top-left corner.
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Page</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="input-field w-full text-sm"
+                      value={options.editPage}
+                      onChange={(e) => setOptions({ ...options, editPage: e.target.value })}
+                    />
+                  </div>
+                  {[
+                    { key: 'regionX', label: 'Left (X %)' },
+                    { key: 'regionY', label: 'Top (Y %)' },
+                    { key: 'regionWidth', label: 'Width %' },
+                    { key: 'regionHeight', label: 'Height %' },
+                  ].map((ctl) => (
+                    <div key={ctl.key}>
+                      <label className="text-xs font-semibold text-muted block mb-1">{ctl.label}: {options[ctl.key]}</label>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={options[ctl.key]}
+                        onChange={(e) => setOptions({ ...options, [ctl.key]: e.target.value })}
+                        className="w-full accent-sky-500"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-semibold text-muted block mb-1">Replacement Text (leave blank to just cover the area)</label>
+                    <input
+                      type="text"
+                      className="input-field w-full text-sm"
+                      placeholder="New text to write over the covered area"
+                      value={options.editText}
+                      onChange={(e) => setOptions({ ...options, editText: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Cover Color</label>
+                    <select
+                      className="input-field w-full text-sm"
+                      value={options.coverColor}
+                      onChange={(e) => setOptions({ ...options, coverColor: e.target.value })}
+                    >
+                      <option value="white">White (dark text)</option>
+                      <option value="black">Black (light text)</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">Font Size: {options.fontSize}px</label>
+                  <input
+                    type="range"
+                    min="8"
+                    max="48"
+                    value={options.fontSize}
+                    onChange={(e) => setOptions({ ...options, fontSize: e.target.value })}
+                    className="w-full accent-sky-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Unblur Image */}
+            {tool.id === 'unblur-image' && (
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-semibold text-muted">Sharpening Strength: {options.strength}</span>
+                  <span className="text-[var(--accent-electric)]">
+                    {options.strength < 2 ? 'Gentle' : options.strength < 5 ? 'Balanced (Recommended)' : 'Strong'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="10"
+                  step="0.5"
+                  value={options.strength}
+                  onChange={(e) => setOptions({ ...options, strength: e.target.value })}
+                  className="w-full accent-sky-500"
+                />
+                <p className="text-[11px] text-muted mt-2">
+                  Recovers perceived detail from soft or slightly out-of-focus photos.
+                </p>
+              </div>
+            )}
+
+            {/* Beautify Image */}
+            {tool.id === 'beautify-image' && (
+              <div className="space-y-4">
+                {[
+                  { key: 'brightness', label: 'Brightness', min: '0.7', max: '1.4', step: '0.01' },
+                  { key: 'saturation', label: 'Saturation', min: '0.7', max: '1.8', step: '0.01' },
+                  { key: 'contrast', label: 'Contrast', min: '0.7', max: '1.4', step: '0.01' },
+                ].map((ctl) => (
+                  <div key={ctl.key}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="font-semibold text-muted">{ctl.label}: {Number(options[ctl.key] || 1).toFixed(2)}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={ctl.min}
+                      max={ctl.max}
+                      step={ctl.step}
+                      value={options[ctl.key]}
+                      onChange={(e) => setOptions({ ...options, [ctl.key]: e.target.value })}
+                      className="w-full accent-sky-500"
+                    />
+                  </div>
+                ))}
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="font-semibold text-muted">Skin Smoothing: {options.smoothness}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="2"
+                    step="0.2"
+                    value={options.smoothness}
+                    onChange={(e) => setOptions({ ...options, smoothness: e.target.value })}
+                    className="w-full accent-sky-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Increase Resolution */}
+            {tool.id === 'increase-resolution' && (
+              <div>
+                <label className="text-xs font-semibold text-muted block mb-1">Upscale Factor</label>
+                <div className="flex flex-wrap gap-2">
+                  {[2, 3, 4].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setOptions({ ...options, scale: s })}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        Number(options.scale) === s
+                          ? 'bg-[var(--accent-primary)] text-[#1A1405] shadow-md'
+                          : 'bg-white/5 border border-white/10 text-muted hover:border-white/25'
+                      }`}
+                    >
+                      {s}× Upscale
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted mt-2">
+                  High-quality Lanczos resampling with a finishing sharpen.
+                </p>
+              </div>
+            )}
+
+            {/* Blur Background */}
+            {tool.id === 'blur-background' && (
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="font-semibold text-muted">Background Blur: {options.blurRadius}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="2"
+                    max="40"
+                    step="1"
+                    value={options.blurRadius}
+                    onChange={(e) => setOptions({ ...options, blurRadius: e.target.value })}
+                    className="w-full accent-sky-500"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="font-semibold text-muted">Subject Detection Tolerance: {options.tolerance || 28}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="8"
+                    max="65"
+                    value={options.tolerance || 28}
+                    onChange={(e) => setOptions({ ...options, tolerance: parseInt(e.target.value, 10) })}
+                    className="w-full accent-sky-500"
+                  />
+                  <p className="text-[11px] text-muted mt-2">
+                    Keeps the subject sharp and blurs everything behind it (portrait effect).
+                  </p>
                 </div>
               </div>
             )}
@@ -1158,7 +2166,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="font-semibold text-muted">Compression Quality: {options.quality}%</span>
-                    <span className="text-lime-400">
+                    <span className="text-[var(--accent-electric)]">
                       {options.quality > 80 ? 'High Quality' : options.quality > 50 ? 'Balanced' : 'Max Compression'}
                     </span>
                   </div>
@@ -1168,7 +2176,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                     max="95"
                     value={options.quality}
                     onChange={(e) => setOptions({ ...options, quality: e.target.value })}
-                    className="w-full accent-lime-400"
+                    className="w-full accent-sky-500"
                   />
                 </div>
               </div>
@@ -1186,7 +2194,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                       onClick={() => setOptions({ ...options, format: fmt })}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase font-semibold transition-all ${
                         options.format === fmt
-                          ? 'bg-lime-400 text-black shadow-md'
+                          ? 'bg-[var(--accent-primary)] text-[#1A1405] shadow-md'
                           : 'bg-white/5 border border-white/10 text-muted hover:border-white/25'
                       }`}
                     >
@@ -1194,6 +2202,203 @@ export default function ToolWorkspaceRunner({ tool }) {
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Scan to PDF */}
+            {tool.id === 'scan-to-pdf' && (
+              <div className="space-y-3">
+                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={options.scanGrayscale}
+                    onChange={(e) => setOptions({ ...options, scanGrayscale: e.target.checked })}
+                  />
+                  <span>Grayscale scan look (contrast-normalised, like a flatbed scanner)</span>
+                </label>
+                <p className="text-[11px] text-muted">
+                  Each uploaded image becomes one page of the PDF, in order.
+                </p>
+              </div>
+            )}
+
+            {/* PDF to JPG / PDF to PowerPoint resolution */}
+            {['pdf-to-jpg', 'pdf-to-powerpoint'].includes(tool.id) && (
+              <div>
+                <label className="text-xs font-semibold text-muted block mb-1">Render Resolution</label>
+                <div className="flex flex-wrap gap-2">
+                  {[72, 150, 300].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setOptions({ ...options, dpi: d })}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        Number(options.dpi) === d
+                          ? 'bg-[var(--accent-primary)] text-[#1A1405] shadow-md'
+                          : 'bg-white/5 border border-white/10 text-muted hover:border-white/25'
+                      }`}
+                    >
+                      {d} DPI
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted mt-2">
+                  Single-page PDFs download as one JPG; multi-page PDFs download as a ZIP of page images.
+                </p>
+              </div>
+            )}
+
+            {/* Sign PDF */}
+            {tool.id === 'sign-pdf' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-muted block mb-1">Signature Image (optional)</label>
+                  {!bgImagePreview ? (
+                    <label className="border-2 border-dashed border-[var(--border-medium)] hover:border-[var(--accent-electric)] rounded-xl p-4 text-center cursor-pointer flex flex-col items-center justify-center transition-all bg-black/10 hover:bg-[var(--accent-soft)]">
+                      <Upload className="w-6 h-6 text-muted mb-1" />
+                      <span className="text-xs font-semibold">Click to upload a signature image (PNG with transparency works best)</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setBgImageFile(file);
+                            setBgImagePreview(URL.createObjectURL(file));
+                          }
+                        }}
+                      />
+                    </label>
+                  ) : (
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-black/30 border border-white/10">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <img src={bgImagePreview} alt="Signature preview" className="h-10 object-contain rounded bg-white/80 px-1 shrink-0" />
+                        <p className="text-xs font-semibold truncate max-w-xs">{bgImageFile?.name}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBgImageFile(null);
+                          if (bgImagePreview) URL.revokeObjectURL(bgImagePreview);
+                          setBgImagePreview(null);
+                        }}
+                        className="text-rose-400 hover:text-rose-300 p-1.5"
+                        title="Remove signature image"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {!bgImageFile && (
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Or type your name as a signature</label>
+                    <input
+                      type="text"
+                      className="input-field w-full text-sm"
+                      placeholder="e.g. Muhammad Ali Raza"
+                      value={options.signerName}
+                      onChange={(e) => setOptions({ ...options, signerName: e.target.value })}
+                    />
+                  </div>
+                )}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Signature Position</label>
+                    <select
+                      className="input-field w-full text-sm"
+                      value={options.signPosition}
+                      onChange={(e) => setOptions({ ...options, signPosition: e.target.value })}
+                    >
+                      <option value="bottom-right">Bottom Right</option>
+                      <option value="bottom-left">Bottom Left</option>
+                      <option value="bottom-center">Bottom Center</option>
+                      <option value="top-right">Top Right</option>
+                      <option value="top-left">Top Left</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-muted block mb-1">Page Number (blank = last page)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="input-field w-full text-sm"
+                      placeholder="Last page"
+                      value={options.signPage}
+                      onChange={(e) => setOptions({ ...options, signPage: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted">
+                  Adds a visual electronic signature stamp with the signing date. This is not a cryptographic digital signature.
+                </p>
+              </div>
+            )}
+
+            {/* Fill & Sign PDF Forms */}
+            {tool.id === 'pdf-forms' && (
+              <div className="space-y-4">
+                {formFieldsLoading && (
+                  <p className="text-xs text-muted flex items-center gap-2">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Reading form fields from your PDF…
+                  </p>
+                )}
+                {!formFieldsLoading && formFields && formFields.length === 0 && (
+                  <p className="text-xs text-amber-400">
+                    This PDF has no fillable form fields (AcroForm). Try a PDF that contains an interactive form.
+                  </p>
+                )}
+                {!formFieldsLoading && formFields && formFields.length > 0 && (
+                  <>
+                    <p className="text-xs font-semibold text-muted">
+                      {formFields.length} fillable field{formFields.length > 1 ? 's' : ''} found — enter values below:
+                    </p>
+                    {formFields.map((f) => (
+                      <div key={f.name}>
+                        <label className="text-xs font-semibold text-muted block mb-1">
+                          {f.name} <span className="font-mono font-normal">({f.type})</span>
+                        </label>
+                        {f.type === 'checkbox' ? (
+                          <label className="flex items-center gap-2 text-xs cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(options.formValues?.[f.name])}
+                              onChange={(e) => setOptions({ ...options, formValues: { ...options.formValues, [f.name]: e.target.checked } })}
+                            />
+                            <span>Checked</span>
+                          </label>
+                        ) : (f.type === 'dropdown' || f.type === 'radiogroup' || f.type === 'optionlist') && Array.isArray(f.options) ? (
+                          <select
+                            className="input-field w-full text-sm"
+                            value={options.formValues?.[f.name] || ''}
+                            onChange={(e) => setOptions({ ...options, formValues: { ...options.formValues, [f.name]: e.target.value } })}
+                          >
+                            <option value="">— Select —</option>
+                            {f.options.map((opt) => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            className="input-field w-full text-sm"
+                            value={options.formValues?.[f.name] || ''}
+                            onChange={(e) => setOptions({ ...options, formValues: { ...options.formValues, [f.name]: e.target.value } })}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    <label className="flex items-center gap-2 text-xs cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={options.flattenForm}
+                        onChange={(e) => setOptions({ ...options, flattenForm: e.target.checked })}
+                      />
+                      <span>Flatten form after filling (values become permanent page content)</span>
+                    </label>
+                  </>
+                )}
               </div>
             )}
 
@@ -1281,7 +2486,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                       onClick={() => setOptions({ ...options, aiTask: task.id })}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
                         (options.aiTask || 'summarize') === task.id
-                          ? 'bg-purple-600 text-white'
+                          ? 'bg-[var(--accent-primary)] text-[#1A1405]'
                           : 'bg-white/5 border border-white/10 text-muted'
                       }`}
                     >
@@ -1309,7 +2514,7 @@ export default function ToolWorkspaceRunner({ tool }) {
             <div className="pt-2">
               <button
                 type="button"
-                onClick={AI_BG_TOOLS.includes(tool.id) ? handleAiRemoveBackground : handleProcess}
+                onClick={AI_BG_TOOLS.includes(tool.id) ? handleAiRemoveBackground : CANVAS_TOOLS.includes(tool.id) ? handleCanvasTool : handleProcess}
                 disabled={processing}
                 className="btn-primary w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold"
               >
@@ -1337,18 +2542,18 @@ export default function ToolWorkspaceRunner({ tool }) {
           style={{
             background: 'var(--bg-card)',
             boxShadow: isLight
-              ? '0 16px 40px rgba(50, 20, 61, 0.12)'
-              : '0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 166, 214, 0.25)',
+              ? '0 16px 40px rgba(40, 32, 12, 0.12)'
+              : '0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(212, 175, 55, 0.25)',
           }}
         >
           <div className="relative inline-block">
             <RefreshCw
               className="w-10 h-10 animate-spin mx-auto"
-              style={{ color: isLight ? '#32143D' : '#00A6D6' }}
+              style={{ color: isLight ? '#A67C00' : '#D4AF37' }}
             />
             <Sparkles
               className="w-4 h-4 absolute -top-1 -right-1 animate-pulse"
-              style={{ color: isLight ? '#F4B942' : '#FF2D75' }}
+              style={{ color: 'var(--accent-electric)' }}
             />
           </div>
           <h4 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -1359,15 +2564,15 @@ export default function ToolWorkspaceRunner({ tool }) {
           </p>
           <div
             className="w-full rounded-full h-3 overflow-hidden max-w-md mx-auto shadow-inner"
-            style={{ background: isLight ? '#E8EEF2' : '#111318' }}
+            style={{ background: isLight ? '#F3EEE3' : '#16161C' }}
           >
             <motion.div
               className="h-3 rounded-full transition-all duration-300"
               style={{
                 width: `${progress}%`,
                 background: isLight
-                  ? 'linear-gradient(90deg, #32143D 0%, #492052 50%, #F4B942 100%)'
-                  : 'linear-gradient(90deg, #007BA7 0%, #00A6D6 50%, #FF2D75 100%)',
+                  ? 'linear-gradient(90deg, #7A5C00 0%, #A67C00 50%, #D4AF37 100%)'
+                  : 'linear-gradient(90deg, #A67C00 0%, #D4AF37 100%)',
               }}
             />
           </div>
@@ -1379,12 +2584,12 @@ export default function ToolWorkspaceRunner({ tool }) {
         <div
           className="card-depth p-4 rounded-xl flex items-start gap-3 my-4"
           style={{
-            background: isLight ? '#fff1f2' : 'rgba(255, 45, 117, 0.1)',
-            borderColor: isLight ? '#fecdd3' : 'rgba(255, 45, 117, 0.35)',
+            background: isLight ? '#fff1f2' : 'rgba(248, 113, 113, 0.1)',
+            borderColor: isLight ? '#fecdd3' : 'rgba(248, 113, 113, 0.35)',
             color: isLight ? '#be123c' : '#fda4af',
           }}
         >
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: isLight ? '#e11d48' : '#FF2D75' }} />
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: isLight ? '#DC2626' : '#F87171' }} />
           <div>
             <h4 className="text-sm font-bold">Processing Notice</h4>
             <p className="text-xs leading-relaxed">{error}</p>
@@ -1401,7 +2606,7 @@ export default function ToolWorkspaceRunner({ tool }) {
         >
           <div className="flex items-center justify-between pb-4 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex items-center gap-2.5">
-              <CheckCircle className="w-6 h-6" style={{ color: isLight ? '#32143D' : '#00A6D6' }} />
+              <CheckCircle className="w-6 h-6" style={{ color: isLight ? '#A67C00' : '#D4AF37' }} />
               <div>
                 <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Ready for Download</h3>
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>File processed and verified.</p>
@@ -1430,8 +2635,8 @@ export default function ToolWorkspaceRunner({ tool }) {
                 <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   Size: {formatBytes(result.file.size)} • Type: {result.file.mimeType}
                 </p>
-                <p className="text-[11px] font-semibold mt-1" style={{ color: isLight ? '#32143D' : '#00A6D6' }}>
-                  ⚡ Auto-expires in 60 minutes for your privacy.
+                <p className="text-[11px] font-semibold mt-1" style={{ color: isLight ? '#A67C00' : '#D4AF37' }}>
+                  Auto-expires in 60 minutes for your privacy.
                 </p>
               </div>
 
@@ -1488,14 +2693,14 @@ export default function ToolWorkspaceRunner({ tool }) {
                   className={`rounded-xl p-3 border text-center ${!files[0]?.preview ? 'sm:col-span-2' : ''}`}
                   style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}
                 >
-                  <p className="text-xs font-bold mb-2" style={{ color: isLight ? '#32143D' : '#00A6D6' }}>Processed Result</p>
+                  <p className="text-xs font-bold mb-2" style={{ color: isLight ? '#A67C00' : '#D4AF37' }}>Processed Result</p>
                   <div
                     className="max-h-64 flex items-center justify-center overflow-hidden rounded-lg p-2"
                     style={{
                       backgroundImage:
                         'linear-gradient(45deg, rgba(0,0,0,0.08) 25%, transparent 25%), linear-gradient(-45deg, rgba(0,0,0,0.08) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.08) 75%), linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.08) 75%)',
                       backgroundSize: '16px 16px',
-                      backgroundColor: isLight ? '#FFFFFF' : '#111318',
+                      backgroundColor: isLight ? '#FFFFFF' : '#16161C',
                     }}
                   >
                     <img
@@ -1504,7 +2709,7 @@ export default function ToolWorkspaceRunner({ tool }) {
                       className="max-h-60 max-w-full object-contain rounded shadow-lg"
                     />
                   </div>
-                  <p className="text-[11px] font-mono mt-2" style={{ color: isLight ? '#32143D' : '#00A6D6' }}>
+                  <p className="text-[11px] font-mono mt-2" style={{ color: isLight ? '#A67C00' : '#D4AF37' }}>
                     {formatBytes(result.file.size)}
                   </p>
                 </div>
@@ -1551,28 +2756,28 @@ export default function ToolWorkspaceRunner({ tool }) {
           {result.data && (result.data.summary || result.data.keyPoints || result.data.answer || result.data.questions) && (
             <div className="space-y-4">
               {result.data.notice && (
-                <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg text-xs text-purple-300">
+                <div className="p-3 bg-[var(--accent-soft)] border border-[var(--border-medium)] rounded-lg text-xs text-[var(--accent-highlight)]">
                   {result.data.notice}
                 </div>
               )}
 
               {result.data.summary && (
                 <div className="p-4 bg-black/40 rounded-xl border border-white/10 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-lime-400">Executive Summary</h4>
+                  <h4 className="text-xs font-bold uppercase text-[var(--accent-electric)]">Executive Summary</h4>
                   <p className="text-sm leading-relaxed text-white/90">{result.data.summary}</p>
                 </div>
               )}
 
               {result.data.answer && (
                 <div className="p-4 bg-black/40 rounded-xl border border-white/10 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-purple-400">Answer</h4>
+                  <h4 className="text-xs font-bold uppercase text-[var(--accent-highlight)]">Answer</h4>
                   <p className="text-sm leading-relaxed text-white">{result.data.answer}</p>
                 </div>
               )}
 
               {Array.isArray(result.data.keyPoints) && (
                 <div className="p-4 bg-black/40 rounded-xl border border-white/10 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-lime-400">Key Takeaways</h4>
+                  <h4 className="text-xs font-bold uppercase text-[var(--accent-electric)]">Key Takeaways</h4>
                   <ul className="list-disc list-inside space-y-1 text-sm text-white/90">
                     {result.data.keyPoints.map((pt, i) => (
                       <li key={i}>{pt}</li>
@@ -1583,7 +2788,7 @@ export default function ToolWorkspaceRunner({ tool }) {
 
               {Array.isArray(result.data.questions) && (
                 <div className="p-4 bg-black/40 rounded-xl border border-white/10 space-y-3">
-                  <h4 className="text-xs font-bold uppercase text-purple-400">Study Flashcards</h4>
+                  <h4 className="text-xs font-bold uppercase text-[var(--accent-highlight)]">Study Flashcards</h4>
                   {result.data.questions.map((q) => (
                     <div key={q.id} className="p-3 bg-white/5 rounded-lg border border-white/10">
                       <p className="text-xs font-bold text-white mb-1">Q: {q.question}</p>

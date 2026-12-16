@@ -45,11 +45,11 @@ export default function PrivacyPage() {
           </Section>
 
           <Section title="6. Your Rights">
-            <p>You may request access to, correction of, or deletion of your personal data at any time by contacting us at privacy@filovra.com. Registered users may also delete their account from the Settings page.</p>
+            <p>You may request access to, correction of, or deletion of your personal data at any time by contacting us at privacy@filovra.io. Registered users may also delete their account from the Settings page.</p>
           </Section>
 
           <Section title="7. Contact">
-            <p>For privacy-related questions, contact us at <strong style={{ color: 'var(--text-primary)' }}>privacy@filovra.com</strong>.</p>
+            <p>For privacy-related questions, contact us at <strong style={{ color: 'var(--text-primary)' }}>privacy@filovra.io</strong>.</p>
           </Section>
         </div>
       </div>

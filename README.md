@@ -292,7 +292,7 @@ npm test
 
 ## Honest Technical Limitations & Future Integrations
 
-1. **Office Document Conversions (`Word to PDF`, `Excel to PDF`):** Full fidelity conversion from `.docx` and `.xlsx` to `.pdf` requires an external headless LibreOffice/UnoConv runtime or a cloud document conversion API (e.g., CloudConvert, Gotenberg). These tools are marked as coming soon in the registry.
+1. **Office Document Conversions (`Word to PDF`, `Excel to PDF`):** Full fidelity conversion from `.docx` and `.xlsx` to `.pdf` requires an external headless LibreOffice/UnoConv runtime or a cloud document conversion API (e.g., CloudConvert, Gotenberg). Basic conversion is implemented in-app; full-fidelity layout preservation would need that external runtime.
 2. **OCR for Scanned Raster PDFs:** Text extraction from non-vector image-only PDFs requires Tesseract OCR binaries or cloud vision APIs.
 3. **Deep Learning Background Removal:** High-resolution semantic subject cutout without greenscreen/chroma requires an external ONNX/Torch model (such as RMBG-1.4) or a background removal API.
 4. **Cloud AI Providers:** For OpenAI, Google Gemini, or Anthropic models, set `AI_PROVIDER` and `AI_API_KEY` in `server/.env`. If omitted, Filovra uses its built-in local heuristic NLP engine with zero external dependencies.

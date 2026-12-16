@@ -1,10 +1,14 @@
 'use strict';
 
-const { PDFDocument, rgb, degrees, StandardFonts } = require('pdf-lib');
+const { PDFDocument, rgb, degrees, StandardFonts, PDFName, PDFString } = require('pdf-lib');
 const pdfParse = require('pdf-parse');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const zlib = require('zlib');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+const execFileAsync = promisify(execFile);
 const archiver = require('archiver');
 const sharp = require('sharp');
 const mammoth = require('mammoth');
@@ -865,6 +869,544 @@ async function redactPdf(input, options = {}) {
   return Buffer.from(bytes);
 }
 
+/**
+ * Minimal sRGB IEC61966-2.1 ICC profile (456 bytes, CC0 — from the
+ * Compact-ICC-Profiles project), embedded for PDF/A output intents.
+ */
+const SRGB_ICC_PROFILE = Buffer.from(
+  'AAAByGxjbXMCEAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5knZEAPUCAsD1AdCyBnqUijgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJZGVzYwAAAPAAAABfY3BydAAAAQwAAAAMd3RwdAAAARgAAAAUclhZWgAAASwAAAAUZ1hZWgAAAUAAAAAUYlhZWgAAAVQAAAAUclRSQwAAAWgAAABgZ1RSQwAAAWgAAABgYlRSQwAAAWgAAABgZGVzYwAAAAAAAAAFdVJHQgAAAAAAAAAAAAAAAHRleHQAAAAAQ0MwAFhZWiAAAAAAAADzVAABAAAAARbJWFlaIAAAAAAAAG+gAAA48gAAA49YWVogAAAAAAAAYpYAALeJAAAY2lhZWiAAAAAAAAAkoAAAD4UAALbEY3VydgAAAAAAAAAqAAAAfAD4AZwCdQODBMkGTggSChgMYg70Ec8U9hhqHC4gQySsKWoufjPrObM/1kZXTTZUdlwXZB1shnVWfo2ILJI2nKunjLLbvpnKx9dl5Hfx+f//',
+  'base64'
+);
+
+/**
+ * Run LibreOffice headless to convert a document to another format.
+ * Returns the converted file as a Buffer. Throws a clear error when
+ * LibreOffice is not installed on the host.
+ */
+async function convertWithLibreOffice(inputPath, targetExt, { timeoutMs = 90000 } = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'filovra-lo-'));
+  try {
+    const profileDir = path.join(tmpDir, 'profile');
+    await execFileAsync(
+      'soffice',
+      [
+        `-env:UserInstallation=file://${profileDir}`,
+        '--headless',
+        '--norestore',
+        '--convert-to',
+        targetExt,
+        '--outdir',
+        tmpDir,
+        inputPath,
+      ],
+      { timeout: timeoutMs }
+    ).catch((err) => {
+      if (err.code === 'ENOENT') {
+        throw new Error('LibreOffice is not installed on the server, so this conversion is unavailable.');
+      }
+      throw new Error(`Document conversion failed: ${err.message}`);
+    });
+
+    const baseName = path.parse(inputPath).name;
+    const outPath = path.join(tmpDir, `${baseName}.${targetExt}`);
+    if (!fs.existsSync(outPath)) {
+      throw new Error('Document conversion failed: LibreOffice produced no output file.');
+    }
+    return fs.readFileSync(outPath);
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch (_) {}
+  }
+}
+
+/**
+ * 16. Scan to PDF — turn photographed/scanned page images into a clean
+ * grayscale PDF (scanner look: grayscale + contrast normalisation).
+ */
+async function scanToPdf(imageInputs, { grayscale = true } = {}) {
+  const processed = [];
+  for (const input of imageInputs) {
+    let buf;
+    if (Buffer.isBuffer(input)) buf = input;
+    else if (typeof input === 'string') buf = fs.readFileSync(input);
+    else if (input && input.path) buf = fs.readFileSync(input.path);
+    else buf = Buffer.from(input);
+
+    let pipeline = sharp(buf).rotate(); // honour EXIF orientation like a scanner app
+    if (grayscale) {
+      pipeline = pipeline.grayscale().normalize().sharpen({ sigma: 0.8 });
+    }
+    processed.push(await pipeline.jpeg({ quality: 88 }).toBuffer());
+  }
+  return imagesToPdf(processed, { fit: true });
+}
+
+/**
+ * 17. List fillable form fields in a PDF (for the Fill & Sign PDF Forms UI).
+ */
+async function listFormFields(input) {
+  const doc = await loadDoc(input);
+  const form = doc.getForm();
+  return form.getFields().map((field) => {
+    const kind = field.constructor.name.replace(/^PDF/, '').toLowerCase();
+    let value = null;
+    try {
+      if (kind === 'textfield') value = field.getText() || '';
+      else if (kind === 'checkbox') value = field.isChecked();
+      else if (kind === 'dropdown') value = field.getSelected();
+      else if (kind === 'radiogroup') value = field.getSelected();
+      else if (kind === 'optionlist') value = field.getSelected();
+    } catch (_) {}
+    let options = null;
+    try {
+      if (kind === 'dropdown' || kind === 'radiogroup' || kind === 'optionlist') {
+        options = field.getOptions();
+      }
+    } catch (_) {}
+    return { name: field.getName(), type: kind, value, options };
+  });
+}
+
+/**
+ * 18. Fill PDF form fields from a { fieldName: value } map.
+ * Unknown field names are ignored; returns the filled PDF bytes.
+ */
+async function fillPdfForm(input, { values = {}, flatten = false } = {}) {
+  let parsedValues = values;
+  if (typeof parsedValues === 'string') {
+    try {
+      parsedValues = JSON.parse(parsedValues);
+    } catch (_) {
+      parsedValues = {};
+    }
+  }
+  if (!parsedValues || typeof parsedValues !== 'object') parsedValues = {};
+
+  const doc = await loadDoc(input);
+  const form = doc.getForm();
+  const filled = [];
+
+  for (const [name, rawValue] of Object.entries(parsedValues)) {
+    const value = rawValue === null || rawValue === undefined ? '' : rawValue;
+    try {
+      const field = form.getField(name);
+      const kind = field.constructor.name;
+      if (kind === 'PDFTextField') {
+        field.setText(String(value));
+      } else if (kind === 'PDFCheckBox') {
+        if (value === true || value === 'true' || value === 'on' || value === 'yes') field.check();
+        else field.uncheck();
+      } else if (kind === 'PDFDropdown' || kind === 'PDFOptionList') {
+        field.select(String(value));
+      } else if (kind === 'PDFRadioGroup') {
+        field.select(String(value));
+      } else {
+        continue;
+      }
+      filled.push(name);
+    } catch (_) {
+      // Field does not exist or value invalid for its type — skip it.
+    }
+  }
+
+  if (flatten) {
+    try {
+      form.flatten();
+    } catch (_) {}
+  }
+
+  const bytes = await doc.save();
+  return Buffer.from(bytes);
+}
+
+/**
+ * 19. Sign PDF — place a signature image (or a typed signature with date)
+ * on a chosen page. This is a visual electronic signature stamp, not a
+ * cryptographic digital signature.
+ */
+async function signPdf(input, { signatureImage = null, text = '', page = null, position = 'bottom-right', width = 160 } = {}) {
+  const doc = await loadDoc(input);
+  const pages = doc.getPages();
+  const pageIndex = page ? Math.max(0, Math.min(pages.length - 1, parseInt(page, 10) - 1)) : pages.length - 1;
+  const targetPage = pages[pageIndex];
+  const { width: pageW, height: pageH } = targetPage.getSize();
+  const margin = 48;
+  const sigWidth = Math.max(60, Math.min(320, parseInt(width, 10) || 160));
+
+  let sigHeight = 60;
+  let embedded = null;
+  if (signatureImage) {
+    const sigBuf = Buffer.isBuffer(signatureImage) ? signatureImage : fs.readFileSync(signatureImage);
+    const meta = await sharp(sigBuf).metadata();
+    if (meta.format === 'jpeg' || meta.format === 'jpg') {
+      embedded = await doc.embedJpg(sigBuf);
+    } else {
+      const pngBuf = await sharp(sigBuf).png().toBuffer();
+      embedded = await doc.embedPng(pngBuf);
+    }
+    sigHeight = Math.round((embedded.height / embedded.width) * sigWidth);
+  }
+
+  let x = pageW - margin - sigWidth;
+  let y = margin;
+  if (position === 'bottom-left') x = margin;
+  else if (position === 'bottom-center') x = (pageW - sigWidth) / 2;
+  else if (position === 'top-right') { x = pageW - margin - sigWidth; y = pageH - margin - sigHeight - 18; }
+  else if (position === 'top-left') { x = margin; y = pageH - margin - sigHeight - 18; }
+
+  if (embedded) {
+    targetPage.drawImage(embedded, { x, y: y + 18, width: sigWidth, height: sigHeight });
+  } else {
+    const signerName = String(text || 'Signed').trim() || 'Signed';
+    const scriptFont = await doc.embedFont(StandardFonts.TimesRomanItalic);
+    targetPage.drawText(signerName, {
+      x,
+      y: y + 26,
+      size: 22,
+      font: scriptFont,
+      color: rgb(0.05, 0.1, 0.45),
+    });
+  }
+
+  // Signature line + date stamp under the signature
+  targetPage.drawLine({
+    start: { x, y: y + 14 },
+    end: { x: x + sigWidth, y: y + 14 },
+    thickness: 0.8,
+    color: rgb(0.2, 0.2, 0.2),
+  });
+  const smallFont = await doc.embedFont(StandardFonts.Helvetica);
+  const dateStr = new Date().toISOString().slice(0, 10);
+  targetPage.drawText(`Signed on ${dateStr}`, {
+    x,
+    y: y + 2,
+    size: 8,
+    font: smallFont,
+    color: rgb(0.35, 0.35, 0.35),
+  });
+
+  const bytes = await doc.save();
+  return Buffer.from(bytes);
+}
+
+/**
+ * 20. PDF to PDF/A — best-effort PDF/A-2b conversion: re-saves the document
+ * with an sRGB output intent (embedded ICC profile), PDF/A XMP
+ * identification metadata, and archival document info. Full PDF/A
+ * conformance additionally requires every font to be embedded, which
+ * depends on the source document.
+ */
+async function pdfToPdfA(input) {
+  const doc = await loadDoc(input);
+  const context = doc.context;
+
+  doc.setProducer('Filovra PDF/A Converter');
+  doc.setCreator('Filovra');
+  doc.setModificationDate(new Date());
+  if (!doc.getTitle()) doc.setTitle('Archived Document');
+
+  // sRGB output intent with embedded ICC profile
+  const iccStream = context.flateStream(SRGB_ICC_PROFILE);
+  iccStream.dict.set(PDFName.of('N'), context.obj(3));
+  const iccRef = context.register(iccStream);
+
+  const intentDict = context.obj({
+    Type: 'OutputIntent',
+    S: 'GTS_PDFA1',
+    OutputConditionIdentifier: PDFString.of('sRGB IEC61966-2.1'),
+    Info: PDFString.of('sRGB IEC61966-2.1'),
+    DestOutputProfile: iccRef,
+  });
+  const intentRef = context.register(intentDict);
+  doc.catalog.set(PDFName.of('OutputIntents'), context.obj([intentRef]));
+
+  // XMP metadata with PDF/A identification
+  const title = (doc.getTitle() || 'Archived Document').replace(/[<>&]/g, '');
+  const nowIso = new Date().toISOString();
+  const xmp = `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">
+   <pdfaid:part>2</pdfaid:part>
+   <pdfaid:conformance>B</pdfaid:conformance>
+  </rdf:Description>
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">${title}</rdf:li></rdf:Alt></dc:title>
+  </rdf:Description>
+  <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
+   <xmp:CreatorTool>Filovra</xmp:CreatorTool>
+   <xmp:ModifyDate>${nowIso}</xmp:ModifyDate>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>`;
+  const metadataStream = context.flateStream(Buffer.from(xmp, 'utf8'));
+  metadataStream.dict.set(PDFName.of('Type'), PDFName.of('Metadata'));
+  metadataStream.dict.set(PDFName.of('Subtype'), PDFName.of('XML'));
+  const metadataRef = context.register(metadataStream);
+  doc.catalog.set(PDFName.of('Metadata'), metadataRef);
+
+  const bytes = await doc.save({ useObjectStreams: false });
+  return Buffer.from(bytes);
+}
+
+/**
+ * 21. PDF to JPG — render pages to images with pdftoppm (poppler).
+ * Single-page PDFs return one image; multi-page PDFs return a ZIP,
+ * mirroring splitPdf's { type: 'zip', fileData } contract.
+ */
+async function pdfToImages(input, { dpi = 150, format = 'jpg' } = {}) {
+  const doc = await loadDoc(input);
+  const totalPages = doc.getPageCount();
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'filovra-pdf2img-'));
+  try {
+    const inputPath = path.join(tmpDir, 'input.pdf');
+    const bytes = Buffer.isBuffer(input) ? input : fs.readFileSync(input);
+    fs.writeFileSync(inputPath, bytes);
+
+    const res = Math.max(36, Math.min(600, parseInt(dpi, 10) || 150));
+    const prefix = path.join(tmpDir, 'page');
+    await execFileAsync('pdftoppm', ['-jpeg', '-r', String(res), inputPath, prefix], { timeout: 120000 }).catch((err) => {
+      if (err.code === 'ENOENT') {
+        throw new Error('pdftoppm (poppler-utils) is not installed on the server, so PDF rendering is unavailable.');
+      }
+      throw new Error(`PDF rendering failed: ${err.message}`);
+    });
+
+    const pageFiles = fs
+      .readdirSync(tmpDir)
+      .filter((f) => f.startsWith('page-') && f.endsWith('.jpg'))
+      .sort();
+
+    if (pageFiles.length === 0) {
+      throw new Error('PDF rendering produced no page images.');
+    }
+
+    if (pageFiles.length === 1) {
+      return { type: 'image', buffer: fs.readFileSync(path.join(tmpDir, pageFiles[0])) };
+    }
+
+    const outFilename = generateFilename('.zip');
+    const outPath = path.join(PROCESSED_DIR, outFilename);
+    const outputStream = fs.createWriteStream(outPath);
+    const archive = archiver('zip', { zlib: { level: 9 } });
+    const streamPromise = new Promise((resolve, reject) => {
+      outputStream.on('close', resolve);
+      archive.on('error', reject);
+    });
+    archive.pipe(outputStream);
+    pageFiles.forEach((f, i) => {
+      archive.append(fs.readFileSync(path.join(tmpDir, f)), { name: `page_${i + 1}.jpg` });
+    });
+    await archive.finalize();
+    await streamPromise;
+
+    return {
+      type: 'zip',
+      fileData: registerFile({
+        filename: outFilename,
+        originalName: 'Filovra_pdf_pages.zip',
+        mimeType: 'application/zip',
+      }),
+      pageCount: totalPages,
+    };
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch (_) {}
+  }
+}
+
+/**
+ * 22. HTML to PDF — render an HTML file (or raw HTML string) to PDF via
+ * LibreOffice headless conversion.
+ */
+async function htmlToPdf(input, { html = null } = {}) {
+  let inputPath = input;
+  let tmpFile = null;
+  if (html && typeof html === 'string' && html.trim()) {
+    tmpFile = path.join(os.tmpdir(), `filovra-html-${Date.now()}.html`);
+    fs.writeFileSync(tmpFile, html, 'utf8');
+    inputPath = tmpFile;
+  }
+  try {
+    return await convertWithLibreOffice(inputPath, 'pdf');
+  } finally {
+    if (tmpFile) {
+      try { fs.unlinkSync(tmpFile); } catch (_) {}
+    }
+  }
+}
+
+/**
+ * 23. Office to PDF — convert PowerPoint / Excel / CSV documents to PDF
+ * via LibreOffice headless.
+ */
+async function officeToPdf(inputPath) {
+  return convertWithLibreOffice(inputPath, 'pdf');
+}
+
+/**
+ * 24. PDF to PowerPoint — render each page to an image (pdftoppm) and
+ * build a PPTX with one full-bleed slide per page (pptxgenjs). Slides are
+ * image-based, so text is not editable in the deck.
+ */
+async function pdfToPowerpoint(input, { dpi = 150 } = {}) {
+  const PptxGenJS = require('pptxgenjs');
+  const doc = await loadDoc(input);
+  const totalPages = doc.getPageCount();
+  const firstPage = doc.getPage(0).getSize();
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'filovra-pdf2pptx-'));
+  try {
+    const inputPath = path.join(tmpDir, 'input.pdf');
+    const bytes = Buffer.isBuffer(input) ? input : fs.readFileSync(input);
+    fs.writeFileSync(inputPath, bytes);
+
+    const res = Math.max(36, Math.min(300, parseInt(dpi, 10) || 150));
+    const prefix = path.join(tmpDir, 'page');
+    await execFileAsync('pdftoppm', ['-jpeg', '-r', String(res), inputPath, prefix], { timeout: 180000 }).catch((err) => {
+      if (err.code === 'ENOENT') {
+        throw new Error('pdftoppm (poppler-utils) is not installed on the server, so PDF rendering is unavailable.');
+      }
+      throw new Error(`PDF rendering failed: ${err.message}`);
+    });
+
+    const pageFiles = fs
+      .readdirSync(tmpDir)
+      .filter((f) => f.startsWith('page-') && f.endsWith('.jpg'))
+      .sort();
+    if (pageFiles.length === 0) {
+      throw new Error('PDF rendering produced no page images.');
+    }
+
+    const pptx = new PptxGenJS();
+    // Slide size in inches matched to the first page's aspect (10in wide)
+    const slideW = 10;
+    const slideH = Math.max(2, Math.min(12, (firstPage.height / firstPage.width) * slideW));
+    pptx.defineLayout({ name: 'FILOVRA_PAGE', width: slideW, height: slideH });
+    pptx.layout = 'FILOVRA_PAGE';
+
+    for (const file of pageFiles) {
+      const imgBuf = fs.readFileSync(path.join(tmpDir, file));
+      const slide = pptx.addSlide();
+      slide.addImage({
+        data: `image/jpeg;base64,${imgBuf.toString('base64')}`,
+        x: 0,
+        y: 0,
+        w: slideW,
+        h: slideH,
+      });
+    }
+
+    const out = await pptx.write({ outputType: 'nodebuffer' });
+    return Buffer.from(out);
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch (_) {}
+  }
+}
+
+/**
+ * 25. PDF to Excel — extract text lines, split them into columns on wide
+ * whitespace runs, write a CSV and convert it to XLSX with LibreOffice.
+ * Works best on PDFs whose tables are laid out as aligned text.
+ */
+async function pdfToExcel(input) {
+  const extracted = await extractTextFromPdf(input);
+  const text = (extracted && extracted.text) || '';
+  if (!text.trim()) {
+    throw new Error('No readable text found in this PDF to convert to a spreadsheet.');
+  }
+
+  const csvEscape = (cell) => {
+    const s = String(cell);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  const rows = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\t/g, '  '))
+    .filter((line) => line.trim().length > 0)
+    .map((line) => line.trim().split(/\s{2,}/).map((c) => c.trim()).filter((c) => c.length > 0));
+
+  if (rows.length === 0) {
+    throw new Error('No readable text found in this PDF to convert to a spreadsheet.');
+  }
+
+  const csv = rows.map((r) => r.map(csvEscape).join(',')).join('\n');
+  const tmpCsv = path.join(os.tmpdir(), `filovra-pdf2xls-${Date.now()}.csv`);
+  fs.writeFileSync(tmpCsv, csv, 'utf8');
+  try {
+    return await convertWithLibreOffice(tmpCsv, 'xlsx');
+  } finally {
+    try { fs.unlinkSync(tmpCsv); } catch (_) {}
+  }
+}
+
+/**
+ * 26. Edit PDF (overlay) — cover a rectangular area of a page with a solid
+ * rectangle and write replacement text over it. Coordinates are in percent
+ * of the page size, measured from the top-left. This edits the visible
+ * page content; it does not rewrite the PDF's internal text objects.
+ */
+async function editPdfOverlay(input, { page = 1, x = 10, y = 10, width = 40, height = 6, text = '', fontSize = 12, coverColor = 'white' } = {}) {
+  const doc = await loadDoc(input);
+  const pages = doc.getPages();
+  const pageIndex = Math.max(0, Math.min(pages.length - 1, (parseInt(page, 10) || 1) - 1));
+  const targetPage = pages[pageIndex];
+  const { width: pageW, height: pageH } = targetPage.getSize();
+
+  const pct = (v, dflt) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : dflt;
+  };
+  const rectX = (pct(x, 10) / 100) * pageW;
+  const rectW = Math.max(4, (pct(width, 40) / 100) * pageW);
+  const rectH = Math.max(4, (pct(height, 6) / 100) * pageH);
+  // y is measured from the top; PDF coordinates start at the bottom
+  const rectY = pageH - (pct(y, 10) / 100) * pageH - rectH;
+
+  const color = coverColor === 'black' ? rgb(0, 0, 0) : rgb(1, 1, 1);
+  targetPage.drawRectangle({ x: rectX, y: rectY, width: rectW, height: rectH, color });
+
+  const replacement = String(text || '').trim();
+  if (replacement) {
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const size = Math.max(6, Math.min(72, parseInt(fontSize, 10) || 12));
+    const textColor = coverColor === 'black' ? rgb(1, 1, 1) : rgb(0, 0, 0);
+    // Wrap text to the rectangle width
+    const words = replacement.split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (font.widthOfTextAtSize(test, size) > rectW - 8 && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    lines.forEach((l, i) => {
+      targetPage.drawText(l, {
+        x: rectX + 4,
+        y: rectY + rectH - size * 1.2 * (i + 1) + 2,
+        size,
+        font,
+        color: textColor,
+      });
+    });
+  }
+
+  const bytes = await doc.save();
+  return Buffer.from(bytes);
+}
+
 module.exports = {
   mergePdfs,
   splitPdf,
@@ -886,4 +1428,16 @@ module.exports = {
   ocrDocument,
   cropPdf,
   redactPdf,
+  convertWithLibreOffice,
+  scanToPdf,
+  listFormFields,
+  fillPdfForm,
+  signPdf,
+  pdfToPdfA,
+  pdfToImages,
+  htmlToPdf,
+  officeToPdf,
+  pdfToPowerpoint,
+  pdfToExcel,
+  editPdfOverlay,
 };

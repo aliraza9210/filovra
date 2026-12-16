@@ -26,7 +26,7 @@ export default function ToolWorkspacePage() {
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     const originalCanonical = canonicalLink ? canonicalLink.getAttribute('href') : '';
     if (canonicalLink) {
-      canonicalLink.setAttribute('href', `https://filovra.com/tools/${tool.id}`);
+      canonicalLink.setAttribute('href', `https://filovra.io/tools/${tool.id}`);
     }
 
     let ogTitle = document.querySelector('meta[property="og:title"]');
@@ -36,7 +36,7 @@ export default function ToolWorkspacePage() {
     if (ogDesc) ogDesc.setAttribute('content', tool.description);
 
     let ogUrl = document.querySelector('meta[property="og:url"]');
-    if (ogUrl) ogUrl.setAttribute('content', `https://filovra.com/tools/${tool.id}`);
+    if (ogUrl) ogUrl.setAttribute('content', `https://filovra.io/tools/${tool.id}`);
 
     return () => {
       document.title = originalTitle;
@@ -48,8 +48,10 @@ export default function ToolWorkspacePage() {
   if (!tool) {
     return (
       <div className="min-h-screen flex items-center justify-center pt-16">
-        <div className="text-center">
-          <p className="text-6xl mb-4">🔧</p>
+        <div className="text-center px-4">
+          <div className="icon-tile w-16 h-16 rounded-2xl mx-auto mb-5">
+            <Icons.SearchX className="w-7 h-7" strokeWidth={1.8} />
+          </div>
           <h1 className="text-2xl font-bold mb-3">Tool not found</h1>
           <p className="mb-6" style={{ color: 'var(--text-secondary)' }}>This tool doesn't exist or has been moved.</p>
           <Link to="/tools" className="btn-primary">Browse all tools</Link>
@@ -65,31 +67,32 @@ export default function ToolWorkspacePage() {
   const related = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id).slice(0, 4);
 
   return (
-    <div className="min-h-screen pt-24 pb-20" style={{ background: 'var(--bg-primary)' }}>
-      {/* Ambient glow */}
-      <div
-        className="fixed top-24 left-1/2 -translate-x-1/2 w-[600px] h-[300px] pointer-events-none"
-        style={{ background: `radial-gradient(ellipse, ${tool.color}10 0%, transparent 70%)`, filter: 'blur(60px)' }}
-      />
+    <div className="min-h-screen pt-28 pb-20 relative overflow-hidden" style={{ background: 'var(--bg-primary)' }}>
+      {/* Aurora glow behind the header */}
+      <div className="aurora-backdrop" style={{ height: '420px', opacity: 0.8 }} aria-hidden="true" />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 relative">
         {/* Back */}
-        <Link to="/tools" className="btn-ghost mb-8 inline-flex text-sm">
+        <Link to="/tools" className="btn-ghost mb-8 inline-flex text-sm -ml-2 rounded-full">
           <ArrowLeft className="w-4 h-4" /> Back to tools
         </Link>
 
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} className="mb-8">
           <div className="flex items-start gap-5 mb-6">
             <div
               className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ background: `${tool.color}18`, border: `1px solid ${tool.color}30` }}
+              style={{
+                background: 'linear-gradient(145deg, var(--accent-electric), var(--accent-primary) 60%, var(--brand-deep))',
+                border: '1px solid rgba(255,255,255,0.18)',
+                boxShadow: '0 14px 32px rgba(166, 124, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.35)',
+              }}
             >
-              <Icon className="w-8 h-8" style={{ color: tool.color }} />
+              <Icon className="w-8 h-8" style={{ color: '#ffffff' }} strokeWidth={1.8} />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <h1 className="text-3xl font-bold">{tool.name}</h1>
+                <h1 className="text-3xl sm:text-4xl font-bold" style={{ letterSpacing: '-0.03em' }}>{tool.name}</h1>
                 {tool.processingType === 'ai' && <span className="badge-ai">AI</span>}
                 {isComingSoon ? <span className="badge-coming-soon">Coming Soon</span> : <span className="badge-available">Live</span>}
               </div>
@@ -103,13 +106,11 @@ export default function ToolWorkspacePage() {
           {/* Meta pills */}
           <div className="flex flex-wrap gap-2">
             {[
-              { icon: Zap, label: `${tool.processingType === 'client' ? 'Browser-side' : 'Server-side'} processing` },
-              { icon: Shield, label: 'Files auto-deleted in 60m' },
-              { icon: Clock, label: 'Processes in seconds' },
+              { icon: Zap, label: `${tool.processingType === 'client' ? 'Runs in your browser' : 'Server-side processing'}` },
+              { icon: Shield, label: 'Files auto-deleted in 60 min' },
+              { icon: Clock, label: 'Usually done in seconds' },
             ].map(({ icon: MetaIcon, label }) => (
-              <span key={label} className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-full shadow-sm"
-                style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
+              <span key={label} className="chip">
                 <MetaIcon className="w-3.5 h-3.5" style={{ color: 'var(--accent-electric)' }} />
                 {label}
               </span>
@@ -119,15 +120,11 @@ export default function ToolWorkspacePage() {
 
         {/* Workspace Area */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="rounded-2xl p-6 sm:p-8 mb-10 shadow-lg"
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-subtle)',
-            minHeight: '320px',
-          }}
+          transition={{ delay: 0.08, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="glass-strong rounded-3xl p-6 sm:p-8 mb-10"
+          style={{ minHeight: '320px' }}
         >
           {isComingSoon ? (
             <div className="text-center py-8">
@@ -173,7 +170,7 @@ export default function ToolWorkspacePage() {
                 <div className="flex flex-wrap gap-2">
                   {tool.outputFormats.map((f) => (
                     <span key={f} className="text-xs font-mono px-2.5 py-1 rounded-md uppercase"
-                      style={{ background: 'var(--bg-elevated)', border: '1px solid rgba(163,230,53,0.2)', color: 'var(--accent-lime)' }}
+                      style={{ background: 'var(--accent-soft)', border: '1px solid var(--border-medium)', color: 'var(--accent-electric)' }}
                     >{f}</span>
                   ))}
                 </div>

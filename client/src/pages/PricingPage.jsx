@@ -71,7 +71,7 @@ export default function PricingPage() {
             <motion.div key={plan.id}
               initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
               className="card-depth p-8 relative"
-              style={plan.badge ? { borderColor: 'rgba(163,230,53,0.35)', background: 'linear-gradient(160deg, var(--bg-card) 0%, rgba(163,230,53,0.035) 100%)' } : {}}
+              style={plan.badge ? { borderColor: 'rgba(212,175,55,0.35)', background: 'linear-gradient(160deg, var(--bg-card) 0%, rgba(212,175,55,0.05) 100%)' } : {}}
             >
               {plan.badge && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 badge-available text-xs px-3 py-1">{plan.badge}</span>

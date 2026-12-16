@@ -18,11 +18,12 @@ export default function CategoryTabs({ categories, active, onChange, counts = {}
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(cat)}
-            className="shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shadow-sm"
+            className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 whitespace-nowrap"
             style={{
               background: isActive ? 'var(--btn-primary-bg)' : 'var(--bg-card)',
               color: isActive ? '#ffffff' : 'var(--text-secondary)',
-              border: `1px solid ${isActive ? 'var(--border-glow)' : 'var(--border-subtle)'}`,
+              border: `1px solid ${isActive ? 'transparent' : 'var(--border-subtle)'}`,
+              boxShadow: isActive ? '0 4px 14px rgba(166, 124, 0, 0.30)' : 'var(--shadow-sm)',
             }}
           >
             {cat}

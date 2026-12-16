@@ -4,12 +4,13 @@ import { ArrowLeft, Search } from 'lucide-react';
 
 export default function NotFoundPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 pt-16">
+    <div className="min-h-screen flex items-center justify-center px-4 pt-16 relative overflow-hidden">
+      <div className="hero-mesh" aria-hidden="true" />
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="text-center max-w-md"
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="text-center max-w-md relative"
       >
         {/* Giant 404 */}
         <div className="relative mb-6 select-none">

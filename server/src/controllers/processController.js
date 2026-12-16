@@ -232,6 +232,63 @@ async function processImage(req, res) {
         mimeType = `image/${outExt === 'jpg' ? 'jpeg' : outExt}`;
         break;
       }
+      case 'unblur-image': {
+        resultBuffer = await imageService.unblurImage(file.path, {
+          strength: options.strength || options.sharpen || 3,
+        });
+        outExt = options.format || 'jpg';
+        mimeType = `image/${outExt === 'jpg' ? 'jpeg' : outExt}`;
+        break;
+      }
+      case 'beautify-image': {
+        resultBuffer = await imageService.beautifyImage(file.path, {
+          brightness: options.brightness || 1.06,
+          saturation: options.saturation || 1.18,
+          contrast: options.contrast || 1.08,
+          smoothness: options.smoothness || 0,
+        });
+        outExt = options.format || 'jpg';
+        mimeType = `image/${outExt === 'jpg' ? 'jpeg' : outExt}`;
+        break;
+      }
+      case 'increase-resolution': {
+        resultBuffer = await imageService.increaseResolution(file.path, {
+          scale: options.scale || 2,
+        });
+        outExt = 'png';
+        mimeType = 'image/png';
+        break;
+      }
+      case 'blur-background': {
+        resultBuffer = await imageService.blurBackground(file.path, {
+          blurRadius: options.blurRadius || options.blur || 12,
+          tolerance: options.tolerance || 30,
+        });
+        outExt = 'png';
+        mimeType = 'image/png';
+        break;
+      }
+      case 'remove-watermark':
+      case 'remove-logo':
+      case 'erase-object': {
+        resultBuffer = await imageService.inpaintRegion(file.path, {
+          x: options.regionX !== undefined ? options.regionX : 40,
+          y: options.regionY !== undefined ? options.regionY : 40,
+          width: options.regionWidth !== undefined ? options.regionWidth : 20,
+          height: options.regionHeight !== undefined ? options.regionHeight : 20,
+        });
+        outExt = 'png';
+        mimeType = 'image/png';
+        break;
+      }
+      case 'old-photo-enhancer': {
+        resultBuffer = await imageService.enhanceOldPhoto(file.path, {
+          strength: options.strength || 1,
+        });
+        outExt = options.format || 'jpg';
+        mimeType = `image/${outExt === 'jpg' ? 'jpeg' : outExt}`;
+        break;
+      }
       case 'heic-to-jpg':
       case 'avif-to-jpg':
       case 'gif-to-jpg':
@@ -776,6 +833,118 @@ async function processPdf(req, res) {
           data: ocrData,
           processingTimeMs: Date.now() - startTime,
         });
+      }
+      case 'scan-to-pdf': {
+        const imageBuffers = files.map((f) => fs.readFileSync(f.path));
+        resultBuffer = await pdfService.scanToPdf(imageBuffers, {
+          grayscale: options.scanGrayscale !== 'false' && options.grayscale !== 'false',
+        });
+        outName = 'scanned_document.pdf';
+        break;
+      }
+      case 'pdf-forms': {
+        if (options.action === 'list') {
+          const fields = await pdfService.listFormFields(files[0].path);
+          files.forEach((f) => { try { fs.unlinkSync(f.path); } catch (_) {} });
+          return res.json({
+            success: true,
+            toolId,
+            data: { fields },
+            processingTimeMs: Date.now() - startTime,
+          });
+        }
+        resultBuffer = await pdfService.fillPdfForm(files[0].path, {
+          values: options.formValues || options.values || {},
+          flatten: options.flattenForm === 'true' || options.flattenForm === true,
+        });
+        outName = `filled_${files[0].originalname}`;
+        break;
+      }
+      case 'sign-pdf': {
+        const signatureImage = files[1] ? fs.readFileSync(files[1].path) : null;
+        resultBuffer = await pdfService.signPdf(files[0].path, {
+          signatureImage,
+          text: options.signerName || options.text || '',
+          page: options.signPage || null,
+          position: options.signPosition || 'bottom-right',
+          width: options.signWidth || 160,
+        });
+        outName = `signed_${files[0].originalname}`;
+        break;
+      }
+      case 'pdf-to-pdfa': {
+        resultBuffer = await pdfService.pdfToPdfA(files[0].path);
+        outName = `${path.parse(files[0].originalname).name}_pdfa.pdf`;
+        break;
+      }
+      case 'pdf-to-jpg': {
+        const renderResult = await pdfService.pdfToImages(files[0].path, {
+          dpi: options.dpi || 150,
+        });
+        if (renderResult.type === 'zip') {
+          files.forEach((f) => { try { fs.unlinkSync(f.path); } catch (_) {} });
+          return res.json({
+            success: true,
+            toolId,
+            file: {
+              token: renderResult.fileData.token,
+              filename: renderResult.fileData.originalName,
+              size: renderResult.fileData.size,
+              mimeType: renderResult.fileData.mimeType,
+              downloadUrl: `/api/process/download/${renderResult.fileData.token}`,
+              expiresAt: renderResult.fileData.expiresAt,
+            },
+            processingTimeMs: Date.now() - startTime,
+          });
+        }
+        resultBuffer = renderResult.buffer;
+        outName = `${path.parse(files[0].originalname).name}.jpg`;
+        outExt = 'jpg';
+        mimeType = 'image/jpeg';
+        break;
+      }
+      case 'html-to-pdf': {
+        resultBuffer = await pdfService.htmlToPdf(files[0].path, { html: options.html || null });
+        outName = `${path.parse(files[0].originalname).name}.pdf`;
+        outExt = 'pdf';
+        mimeType = 'application/pdf';
+        break;
+      }
+      case 'powerpoint-to-pdf':
+      case 'excel-to-pdf': {
+        resultBuffer = await pdfService.officeToPdf(files[0].path);
+        outName = `${path.parse(files[0].originalname).name}.pdf`;
+        outExt = 'pdf';
+        mimeType = 'application/pdf';
+        break;
+      }
+      case 'pdf-to-powerpoint': {
+        resultBuffer = await pdfService.pdfToPowerpoint(files[0].path, { dpi: options.dpi || 150 });
+        outName = `${path.parse(files[0].originalname).name}.pptx`;
+        outExt = 'pptx';
+        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+        break;
+      }
+      case 'pdf-to-excel': {
+        resultBuffer = await pdfService.pdfToExcel(files[0].path);
+        outName = `${path.parse(files[0].originalname).name}.xlsx`;
+        outExt = 'xlsx';
+        mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        break;
+      }
+      case 'edit-pdf': {
+        resultBuffer = await pdfService.editPdfOverlay(files[0].path, {
+          page: options.editPage || 1,
+          x: options.regionX !== undefined ? options.regionX : 10,
+          y: options.regionY !== undefined ? options.regionY : 10,
+          width: options.regionWidth !== undefined ? options.regionWidth : 40,
+          height: options.regionHeight !== undefined ? options.regionHeight : 6,
+          text: options.editText || '',
+          fontSize: options.fontSize || 12,
+          coverColor: options.coverColor || 'white',
+        });
+        outName = `edited_${files[0].originalname}`;
+        break;
       }
       default: {
         return res.status(400).json({ success: false, message: `PDF tool "${toolId}" is not implemented.` });

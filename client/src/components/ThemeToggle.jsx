@@ -27,14 +27,14 @@ export default function ThemeToggle({ className = '', showLabel = false }) {
           borderRadius: '9999px',
           padding: '4px',
           background: isLight
-            ? 'linear-gradient(135deg, #F4F6F8 0%, #E8EEF2 100%)'
-            : 'linear-gradient(135deg, #111318 0%, #191D25 100%)',
+            ? 'linear-gradient(135deg, #F3EEE3 0%, #F3EEE3 100%)'
+            : 'linear-gradient(135deg, #16161C 0%, #1C1C23 100%)',
           boxShadow: isLight
-            ? '0 2px 10px rgba(50, 20, 61, 0.12), inset 0 1px 2px rgba(255, 255, 255, 0.9)'
-            : '0 2px 12px rgba(0, 166, 214, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.08)',
+            ? '0 2px 10px rgba(40, 32, 12, 0.12), inset 0 1px 2px rgba(255, 255, 255, 0.9)'
+            : '0 2px 12px rgba(212, 175, 55, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.08)',
           border: isLight
-            ? '1px solid #D8DDE3'
-            : '1px solid #292D36',
+            ? '1px solid #E8E0CE'
+            : '1px solid #26262F',
         }}
       >
         {/* Subtle background icons inside track */}
@@ -42,14 +42,14 @@ export default function ThemeToggle({ className = '', showLabel = false }) {
           <Moon
             className="w-3.5 h-3.5 transition-opacity duration-200"
             style={{
-              color: isLight ? '#77727E' : '#00A6D6',
+              color: isLight ? '#857E6E' : '#D4AF37',
               opacity: isLight ? 0.35 : 0.9,
             }}
           />
           <Sun
             className="w-3.5 h-3.5 transition-opacity duration-200"
             style={{
-              color: isLight ? '#F4B942' : '#A1A1AA',
+              color: isLight ? '#A67C00' : '#8E887B',
               opacity: isLight ? 0.95 : 0.35,
             }}
           />
@@ -68,17 +68,17 @@ export default function ThemeToggle({ className = '', showLabel = false }) {
             width: '24px',
             height: '24px',
             background: isLight
-              ? 'linear-gradient(135deg, #FFFFFF 0%, #F4B942 120%)'
-              : 'linear-gradient(135deg, #00A6D6 0%, #007BA7 100%)',
+              ? 'linear-gradient(135deg, #FFFFFF 0%, #F6ECD2 120%)'
+              : 'linear-gradient(135deg, #D4AF37 0%, #A67C00 100%)',
             boxShadow: isLight
-              ? '0 3px 8px rgba(50, 20, 61, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.8)'
-              : '0 3px 10px rgba(0, 166, 214, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4)',
+              ? '0 3px 8px rgba(40, 32, 12, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.8)'
+              : '0 3px 10px rgba(212, 175, 55, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4)',
           }}
         >
           {isLight ? (
-            <div className="w-2 h-2 rounded-full bg-[#32143D]" />
+            <div className="w-2 h-2 rounded-full bg-[#A67C00]" />
           ) : (
-            <div className="w-2 h-2 rounded-full bg-[#FF2D75]" />
+            <div className="w-2 h-2 rounded-full bg-white" />
           )}
         </motion.div>
       </button>

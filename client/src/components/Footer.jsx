@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import BrandLogo from './BrandLogo';
 
 const GithubIcon = ({ className }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -49,22 +48,45 @@ const FOOTER_LINKS = {
 export default function Footer() {
   return (
     <footer
-      className="pt-16 pb-8"
+      className="relative pt-16 pb-8 overflow-hidden"
       style={{
         background: 'var(--bg-secondary)',
         borderTop: '1px solid var(--border-subtle)',
       }}
     >
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px pointer-events-none"
+        style={{ background: 'linear-gradient(90deg, transparent, var(--accent-electric), transparent)', opacity: 0.5 }}
+      />
+      <div
+        className="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[240px] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(ellipse, var(--aurora-1), transparent 70%)', filter: 'blur(40px)' }}
+        aria-hidden="true"
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Top row */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-8 pb-12" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
           {/* Brand */}
           <div className="col-span-2">
-            <div className="mb-4">
-              <BrandLogo size="md" />
-            </div>
-            <p className="text-sm leading-relaxed mb-6" style={{ color: 'var(--text-secondary)', maxWidth: '220px' }}>
-              Every image. Every document. One powerful workspace.
+            <Link to="/" className="flex items-center gap-2.5 mb-4 group" aria-label="Filovra">
+              <span
+                className="flex items-center justify-center w-9 h-9 rounded-[10px] transition-transform duration-300 group-hover:scale-105"
+                style={{
+                  background: 'var(--btn-primary-bg)',
+                  boxShadow: '0 4px 14px rgba(166, 124, 0, 0.30), inset 0 1px 0 rgba(255,255,255,0.25)',
+                }}
+              >
+                <img src="/logo.svg" alt="" className="w-6 h-6" />
+              </span>
+              <span
+                className="text-lg font-bold tracking-tight"
+                style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--text-primary)' }}
+              >
+                Filovra
+              </span>
+            </Link>
+            <p className="text-sm leading-relaxed mb-6" style={{ color: 'var(--text-secondary)', maxWidth: '240px' }}>
+              Every image. Every document. One workspace — free, private, and fast.
             </p>
             {/* Social links */}
             <div className="flex gap-3">
@@ -84,12 +106,14 @@ export default function Footer() {
                     color: 'var(--text-muted)',
                   }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--accent-lime)';
-                    e.currentTarget.style.color = 'var(--accent-lime)';
+                    e.currentTarget.style.borderColor = 'var(--border-medium)';
+                    e.currentTarget.style.color = 'var(--accent-electric)';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
                   }}
                   onMouseOut={(e) => {
                     e.currentTarget.style.borderColor = 'var(--border-subtle)';
                     e.currentTarget.style.color = 'var(--text-muted)';
+                    e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
                   <Icon className="w-3.5 h-3.5" />

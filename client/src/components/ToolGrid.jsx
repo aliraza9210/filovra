@@ -1,5 +1,6 @@
 import ToolCard from './ToolCard';
 import { ToolCardSkeleton } from './LoadingSkeleton';
+import { SearchX } from 'lucide-react';
 
 export default function ToolGrid({ tools, loading = false, compact = false, skeletonCount = 8 }) {
   if (loading) {
@@ -20,10 +21,9 @@ export default function ToolGrid({ tools, loading = false, compact = false, skel
         aria-live="polite"
       >
         <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-          style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
+          className="icon-tile w-16 h-16 rounded-2xl mb-4"
         >
-          <span className="text-2xl">🔍</span>
+          <SearchX className="w-7 h-7" strokeWidth={1.8} />
         </div>
         <h3 className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>No tools found</h3>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>

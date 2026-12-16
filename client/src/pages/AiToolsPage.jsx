@@ -13,29 +13,28 @@ const AI_FEATURES = [
 
 export default function AiToolsPage() {
   return (
-    <div className="min-h-screen pt-24 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-12">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)' }}>
-              <Sparkles className="w-5 h-5" style={{ color: '#a78bfa' }} />
-            </div>
-            <span className="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full" style={{ background: 'rgba(139,92,246,0.1)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.2)' }}>AI-Powered</span>
-          </div>
-          <h1 className="section-heading mb-3">AI-Powered Tools</h1>
+    <div className="min-h-screen pt-24 pb-20 relative" style={{ background: 'var(--bg-primary)' }}>
+      <div className="hero-mesh" aria-hidden="true" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="mb-12">
+          <span className="eyebrow mb-4">
+            <Sparkles className="w-3.5 h-3.5" /> AI tools
+          </span>
+          <h1 className="section-heading mb-3">AI tools</h1>
           <p className="text-base max-w-xl" style={{ color: 'var(--text-secondary)' }}>
-            Intelligent tools that go beyond simple processing — AI that understands your content.
+            Tools that understand your content — summarise documents, read scanned text,
+            and isolate subjects from their backgrounds.
           </p>
         </motion.div>
 
-        {/* AI feature highlight */}
+        {/* Feature highlights */}
         <div className="grid sm:grid-cols-3 gap-5 mb-14">
           {AI_FEATURES.map((f, i) => (
-            <motion.div key={f.title} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+            <motion.div key={f.title} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="card-depth p-6"
             >
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-4" style={{ background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.2)' }}>
-                <f.icon className="w-4.5 h-4.5" style={{ color: '#a78bfa' }} />
+              <div className="icon-tile w-10 h-10 mb-4">
+                <f.icon className="w-4.5 h-4.5" strokeWidth={1.9} />
               </div>
               <h3 className="font-semibold mb-2 text-sm">{f.title}</h3>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{f.desc}</p>
@@ -43,7 +42,7 @@ export default function AiToolsPage() {
           ))}
         </div>
 
-        <h2 className="text-lg font-semibold mb-6" style={{ color: 'var(--text-primary)' }}>Available AI Tools</h2>
+        <h2 className="text-lg font-semibold mb-6" style={{ color: 'var(--text-primary)' }}>Available AI tools</h2>
         <ToolGrid tools={AI_TOOLS} />
       </div>
     </div>

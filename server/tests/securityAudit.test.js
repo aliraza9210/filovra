@@ -130,7 +130,7 @@ describe('Security Verification Test Suite', () => {
     test('8. Blocks unauthorized CORS origins strictly', async () => {
       const res = await request(app)
         .get('/api/health')
-        .set('Origin', 'https://evilfilovra.com');
+        .set('Origin', 'https://evilfilovra.io');
 
       // CORS middleware calls callback(new Error('CORS blocked...'))
       // SQA FIX (BUG-02): a blocked origin is a 403, not a 500 — the old

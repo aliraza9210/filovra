@@ -8,7 +8,7 @@ import {
 import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
 import ThemeToggle from './ThemeToggle';
-import BrandLogo from './BrandLogo';
+import useThemeStore from '../store/themeStore';
 
 const NAV_LINKS = [
   { label: 'Image Tools', to: '/image-tools', icon: Image },
@@ -22,14 +22,24 @@ function NavItem({ link }) {
     <NavLink
       to={link.to}
       className={({ isActive }) =>
-        `px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 ${
+        `relative px-3.5 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
           isActive
-            ? 'text-[var(--accent-gold)] bg-[var(--bg-elevated)] shadow-sm'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+            ? 'text-[var(--text-primary)] bg-[var(--accent-soft)]'
+            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
         }`
       }
     >
-      {link.label}
+      {({ isActive }) => (
+        <>
+          {link.label}
+          {isActive && (
+            <span
+              className="absolute left-1/2 -translate-x-1/2 -bottom-[3px] w-4 h-[2px] rounded-full"
+              style={{ background: 'var(--accent-electric)' }}
+            />
+          )}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -42,18 +52,18 @@ function UserMenu({ user, onLogout }) {
       <button
         id="user-menu-btn"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all"
+        className="flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-all"
         style={{
           background: 'var(--bg-elevated)',
-          border: '1px solid var(--border-medium)',
+          border: '1px solid var(--border-subtle)',
           color: 'var(--text-primary)',
         }}
         aria-haspopup="true"
         aria-expanded={open}
       >
         <div
-          className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-sm"
-          style={{ background: 'var(--btn-primary-bg)', color: 'var(--btn-primary-text)' }}
+          className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-sm"
+          style={{ background: 'var(--btn-primary-bg)' }}
         >
           {user.name[0].toUpperCase()}
         </div>
@@ -70,12 +80,7 @@ function UserMenu({ user, onLogout }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.95 }}
               transition={{ duration: 0.15 }}
-              className="absolute right-0 top-full mt-2 w-52 z-50 rounded-xl overflow-hidden"
-              style={{
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-medium)',
-                boxShadow: 'var(--shadow-lg)',
-              }}
+              className="glass-strong absolute right-0 top-full mt-2 w-52 z-50 rounded-2xl overflow-hidden"
               role="menu"
             >
               <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -150,24 +155,50 @@ export default function Navbar() {
   }
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none transition-all duration-300 pt-3 px-3 sm:px-6">
-      <nav
-        className="pointer-events-auto max-w-5xl mx-auto h-14 sm:h-16 px-4 sm:px-6 rounded-full flex items-center justify-between transition-all duration-300"
-        style={{
-          background: scrolled ? 'var(--nav-bg)' : 'var(--card-glass)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid var(--border-medium)',
-          boxShadow: scrolled
-            ? 'var(--shadow-md), 0 0 24px rgba(212, 175, 55, 0.08)'
-            : 'var(--shadow-sm)',
-        }}
+    <header className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-3 sm:pt-4 pointer-events-none">
+      <motion.nav
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        className={`nav-pill pointer-events-auto max-w-6xl mx-auto h-14 flex items-center justify-between pl-4 pr-2.5 sm:pl-5 sm:pr-3 ${
+          scrolled ? 'nav-pill-scrolled' : 'nav-pill-top'
+        }`}
+        style={
+          scrolled
+            ? undefined
+            : {
+                background: 'var(--glass-bg)',
+                backdropFilter: 'blur(14px) saturate(1.3)',
+                WebkitBackdropFilter: 'blur(14px) saturate(1.3)',
+                border: '1px solid var(--glass-border)',
+              }
+        }
       >
         {/* Logo */}
-        <BrandLogo size="md" />
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 shrink-0 group"
+          aria-label="Filovra home"
+        >
+          <span
+            className="flex items-center justify-center w-9 h-9 rounded-[10px] transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
+            style={{
+              background: 'var(--btn-primary-bg)',
+              boxShadow: '0 4px 14px rgba(166, 124, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.25)',
+            }}
+          >
+            <img src="/logo.svg" alt="" className="w-6 h-6" />
+          </span>
+          <span
+            className="text-lg font-bold tracking-tight"
+            style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--text-primary)' }}
+          >
+            Filovra
+          </span>
+        </Link>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-1.5">
+        <div className="hidden md:flex items-center gap-1">
           {NAV_LINKS.map((link) => (
             <NavItem key={link.to} link={link} />
           ))}
@@ -176,89 +207,72 @@ export default function Navbar() {
         {/* Desktop auth & Theme Toggle */}
         <div className="hidden md:flex items-center gap-2.5">
           <ThemeToggle />
+
           {isAuthenticated && user ? (
             <UserMenu user={user} onLogout={handleLogout} />
           ) : (
             <>
-              <Link to="/signin" className="btn-ghost text-xs sm:text-sm px-3 py-1.5">Sign In</Link>
-              <Link to="/signup" className="btn-primary text-xs sm:text-sm px-4 py-1.5 rounded-full">Get Started</Link>
+              <Link to="/signin" className="btn-ghost text-sm rounded-full">Sign In</Link>
+              <Link to="/signup" className="btn-primary text-sm rounded-full">Get Started</Link>
             </>
           )}
         </div>
 
-        {/* Mobile hamburger */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* Mobile menu button */}
+        <div className="flex md:hidden items-center gap-1.5">
           <ThemeToggle />
           <button
             id="mobile-menu-btn"
-            className="p-2 rounded-full transition-colors"
-            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+            className="btn-ghost p-2 rounded-full"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
-      </nav>
+      </motion.nav>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer — floating glass panel */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-            className="pointer-events-auto max-w-5xl mx-auto mt-2 rounded-2xl p-4 shadow-xl"
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-medium)',
-              backdropFilter: 'blur(20px)',
-            }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="glass-strong md:hidden pointer-events-auto max-w-6xl mx-auto mt-2 rounded-3xl px-3 py-3"
           >
-            <div className="flex flex-col gap-1 mb-3">
+            <div className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'text-[var(--accent-gold)] bg-[var(--bg-elevated)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]'
-                    }`
-                  }
+                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all"
+                  style={{ color: 'var(--text-secondary)' }}
                 >
                   <link.icon className="w-4 h-4" />
                   {link.label}
                 </NavLink>
               ))}
-            </div>
-            <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2">
-              {isAuthenticated && user ? (
-                <>
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setMobileOpen(false)}
-                    className="btn-secondary justify-center text-sm"
-                  >
-                    <LayoutDashboard className="w-4 h-4" /> Dashboard
-                  </Link>
-                  <button
-                    onClick={() => { setMobileOpen(false); handleLogout(); }}
-                    className="btn-ghost justify-center text-sm border border-[var(--border-subtle)] rounded-lg"
-                  >
-                    <LogOut className="w-4 h-4" /> Sign Out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/signin" onClick={() => setMobileOpen(false)} className="btn-secondary justify-center text-sm">Sign In</Link>
-                  <Link to="/signup" onClick={() => setMobileOpen(false)} className="btn-primary justify-center text-sm">Get Started</Link>
-                </>
-              )}
+              <div className="pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                {isAuthenticated && user ? (
+                  <>
+                    <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="btn-secondary text-sm justify-center">
+                      <LayoutDashboard className="w-4 h-4" /> Dashboard
+                    </Link>
+                    <button onClick={() => { setMobileOpen(false); handleLogout(); }} className="btn-ghost text-sm justify-center">
+                      <LogOut className="w-4 h-4" /> Sign Out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/signin" onClick={() => setMobileOpen(false)} className="btn-secondary text-sm justify-center">Sign In</Link>
+                    <Link to="/signup" onClick={() => setMobileOpen(false)} className="btn-primary text-sm justify-center">Get Started</Link>
+                  </>
+                )}
+              </div>
             </div>
           </motion.div>
         )}

@@ -56,7 +56,7 @@ export default function SignInPage() {
           background: 'var(--bg-card)',
           border: '1px solid var(--border-subtle)',
           boxShadow: isLight
-            ? '0 16px 40px rgba(50, 20, 61, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9)'
+            ? '0 16px 40px rgba(40, 32, 12, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9)'
             : '0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
         }}
       >
@@ -92,13 +92,13 @@ export default function SignInPage() {
                 type="email"
                 autoComplete="email"
                 className="input-field pl-10"
-                placeholder="developer@filovra.com"
+                placeholder="developer@filovra.io"
                 aria-invalid={!!errors.email}
                 {...register('email')}
               />
             </div>
             {errors.email && (
-              <p className="text-xs mt-1.5 font-medium" style={{ color: isLight ? '#ef4444' : '#FF2D75' }}>
+              <p className="text-xs mt-1.5 font-medium" style={{ color: isLight ? '#ef4444' : '#F87171' }}>
                 {errors.email.message}
               </p>
             )}
@@ -143,7 +143,7 @@ export default function SignInPage() {
               </button>
             </div>
             {errors.password && (
-              <p className="text-xs mt-1.5 font-medium" style={{ color: isLight ? '#ef4444' : '#FF2D75' }}>
+              <p className="text-xs mt-1.5 font-medium" style={{ color: isLight ? '#ef4444' : '#F87171' }}>
                 {errors.password.message}
               </p>
             )}
@@ -174,7 +174,7 @@ export default function SignInPage() {
           <Link
             to="/signup"
             className="font-bold transition-colors underline"
-            style={{ color: isLight ? '#32143D' : '#00A6D6' }}
+            style={{ color: isLight ? '#A67C00' : '#D4AF37' }}
           >
             Create an Account
           </Link>

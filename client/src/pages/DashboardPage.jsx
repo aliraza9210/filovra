@@ -117,7 +117,7 @@ export default function DashboardPage() {
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm"
                   style={{
-                    background: isLight ? '#32143D' : '#00A6D6',
+                    background: isLight ? '#A67C00' : '#D4AF37',
                     color: '#FFFFFF',
                   }}
                 >
@@ -128,7 +128,7 @@ export default function DashboardPage() {
                     {user?.name || 'Verified User'}
                   </p>
                   <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                    {user?.email || 'user@filovra.com'}
+                    {user?.email || 'user@filovra.io'}
                   </p>
                 </div>
               </div>
@@ -151,13 +151,13 @@ export default function DashboardPage() {
                         className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left"
                         style={{
                           background: isActive
-                            ? (isLight ? '#32143D' : '#00A6D6')
+                            ? (isLight ? '#A67C00' : '#D4AF37')
                             : 'transparent',
                           color: isActive
                             ? '#FFFFFF'
                             : 'var(--text-secondary)',
                           boxShadow: isActive
-                            ? (isLight ? '0 4px 14px rgba(50, 20, 61, 0.25)' : '0 4px 16px rgba(0, 166, 214, 0.35)')
+                            ? (isLight ? '0 4px 14px rgba(40, 32, 12, 0.25)' : '0 4px 16px rgba(212, 175, 55, 0.35)')
                             : 'none',
                         }}
                       >
@@ -171,7 +171,7 @@ export default function DashboardPage() {
                             style={{
                               background: isActive
                                 ? 'rgba(255, 255, 255, 0.25)'
-                                : (isLight ? '#E8EEF2' : '#292D36'),
+                                : (isLight ? '#F3EEE3' : '#26262F'),
                               color: isActive ? '#FFFFFF' : 'var(--text-muted)',
                             }}
                           >
@@ -214,9 +214,9 @@ export default function DashboardPage() {
                   type="button"
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left"
-                  style={{ color: isLight ? '#ef4444' : '#FF2D75' }}
+                  style={{ color: isLight ? '#ef4444' : '#F87171' }}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.background = isLight ? '#fee2e2' : 'rgba(255, 45, 117, 0.12)';
+                    e.currentTarget.style.background = isLight ? '#fee2e2' : 'rgba(248, 113, 113, 0.12)';
                   }}
                   onMouseOut={(e) => {
                     e.currentTarget.style.background = 'transparent';
@@ -242,18 +242,18 @@ export default function DashboardPage() {
                   <span
                     className="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full"
                     style={{
-                      background: isLight ? 'rgba(50, 20, 61, 0.08)' : 'rgba(0, 166, 214, 0.14)',
-                      color: isLight ? '#32143D' : '#00A6D6',
-                      border: isLight ? '1px solid rgba(50, 20, 61, 0.2)' : '1px solid rgba(0, 166, 214, 0.35)',
+                      background: isLight ? 'rgba(40, 32, 12, 0.08)' : 'rgba(212, 175, 55, 0.14)',
+                      color: isLight ? '#A67C00' : '#D4AF37',
+                      border: isLight ? '1px solid rgba(40, 32, 12, 0.2)' : '1px solid rgba(212, 175, 55, 0.35)',
                     }}
                   >
-                    Spatial Workspace
+                    Workspace
                   </span>
                   <span
                     className="text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1"
                     style={{
-                      background: isLight ? 'rgba(244, 185, 66, 0.18)' : 'rgba(255, 45, 117, 0.14)',
-                      color: isLight ? '#B47D06' : '#FF2D75',
+                      background: 'var(--accent-soft)',
+                      color: 'var(--accent-electric)',
                     }}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" /> Secure Session
@@ -287,8 +287,8 @@ export default function DashboardPage() {
                       <div
                         className="w-8 h-8 rounded-lg flex items-center justify-center"
                         style={{
-                          background: isLight ? 'rgba(50, 20, 61, 0.08)' : 'rgba(0, 166, 214, 0.15)',
-                          color: isLight ? '#32143D' : '#00A6D6',
+                          background: isLight ? 'rgba(40, 32, 12, 0.08)' : 'rgba(212, 175, 55, 0.15)',
+                          color: isLight ? '#A67C00' : '#D4AF37',
                         }}
                       >
                         <Zap className="w-4 h-4" />
@@ -316,8 +316,8 @@ export default function DashboardPage() {
                       <div
                         className="w-8 h-8 rounded-lg flex items-center justify-center"
                         style={{
-                          background: isLight ? 'rgba(73, 32, 82, 0.08)' : 'rgba(255, 45, 117, 0.15)',
-                          color: isLight ? '#492052' : '#FF2D75',
+                          background: 'var(--accent-soft)',
+                          color: 'var(--accent-electric)',
                         }}
                       >
                         <Clock className="w-4 h-4" />
@@ -350,8 +350,8 @@ export default function DashboardPage() {
                       <div
                         className="w-8 h-8 rounded-lg flex items-center justify-center"
                         style={{
-                          background: isLight ? 'rgba(244, 185, 66, 0.18)' : 'rgba(0, 166, 214, 0.15)',
-                          color: isLight ? '#B47D06' : '#00A6D6',
+                          background: isLight ? 'rgba(212, 175, 55, 0.18)' : 'rgba(212, 175, 55, 0.15)',
+                          color: isLight ? '#A67C00' : '#D4AF37',
                         }}
                       >
                         <ShieldCheck className="w-4 h-4" />
@@ -371,7 +371,7 @@ export default function DashboardPage() {
                   {/* Account Information */}
                   <div className="panel-spatial p-6">
                     <h3 className="font-bold text-base mb-4 flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4" style={{ color: isLight ? '#32143D' : '#00A6D6' }} />
+                      <TrendingUp className="w-4 h-4" style={{ color: isLight ? '#A67C00' : '#D4AF37' }} />
                       Account Profile
                     </h3>
                     <dl className="space-y-3.5">
@@ -491,8 +491,8 @@ export default function DashboardPage() {
                           <div
                             className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                             style={{
-                              background: isLight ? 'rgba(50, 20, 61, 0.08)' : 'rgba(0, 166, 214, 0.15)',
-                              color: isLight ? '#32143D' : '#00A6D6',
+                              background: isLight ? 'rgba(40, 32, 12, 0.08)' : 'rgba(212, 175, 55, 0.15)',
+                              color: isLight ? '#A67C00' : '#D4AF37',
                             }}
                           >
                             <File className="w-5 h-5" />

@@ -574,6 +574,219 @@ async function removeMetadata(input, { format = 'jpeg' } = {}) {
   return getSharp(input).withMetadata(false).toFormat(targetFmt, { quality: 90 }).toBuffer();
 }
 
+/**
+ * 15. Unblur Image — edge-enhancing sharpening to recover perceived detail
+ * from soft / slightly out-of-focus photos. (True motion-deblur needs an ML
+ * model; this is honest deconvolution-style sharpening, not AI reconstruction.)
+ */
+async function unblurImage(input, { strength = 3 } = {}) {
+  const s = Math.max(0.5, Math.min(10, parseFloat(strength) || 3));
+  return getSharp(input)
+    .sharpen({ sigma: s, m1: 1.0, m2: 2.5, x1: 2, y2: 10, y3: 20 })
+    .toBuffer();
+}
+
+/**
+ * 16. Beautify Image — one-click enhancement: gentle brightness / saturation
+ * lift, contrast curve, mild smoothing and a finishing sharpen.
+ */
+async function beautifyImage(input, { brightness = 1.06, saturation = 1.18, contrast = 1.08, smoothness = 0 } = {}) {
+  let instance = getSharp(input);
+
+  const smooth = parseFloat(smoothness) || 0;
+  if (smooth > 0.3) {
+    instance = instance.blur(Math.min(smooth, 3));
+  }
+
+  const b = Math.max(0.5, Math.min(1.6, parseFloat(brightness) || 1.06));
+  const s = Math.max(0.5, Math.min(2.0, parseFloat(saturation) || 1.18));
+  instance = instance.modulate({ brightness: b, saturation: s });
+
+  const c = Math.max(0.5, Math.min(1.6, parseFloat(contrast) || 1.08));
+  if (c !== 1.0) {
+    instance = instance.linear(c, -(128 * c) + 128);
+  }
+
+  return instance.sharpen({ sigma: 0.8 }).toBuffer();
+}
+
+/**
+ * 17. Increase Resolution — high-quality Lanczos3 upscale with a light
+ * finishing sharpen. (Classic resampling, not ML super-resolution.)
+ */
+async function increaseResolution(input, { scale = 2 } = {}) {
+  const meta = await getSharp(input).metadata();
+  if (!meta.width || !meta.height) {
+    throw new Error('Could not read image dimensions for upscaling.');
+  }
+
+  const factor = Math.max(1.25, Math.min(4, parseFloat(scale) || 2));
+  let targetW = Math.round(meta.width * factor);
+  let targetH = Math.round(meta.height * factor);
+
+  // Keep the output inside the same 100 MP safety bound used for inputs.
+  if (targetW * targetH > MAX_INPUT_PIXELS) {
+    const cap = Math.sqrt(MAX_INPUT_PIXELS / (meta.width * meta.height));
+    targetW = Math.round(meta.width * cap);
+    targetH = Math.round(meta.height * cap);
+  }
+
+  return getSharp(input)
+    .resize({ width: targetW, height: targetH, kernel: 'lanczos3' })
+    .sharpen({ sigma: 0.7 })
+    .png()
+    .toBuffer();
+}
+
+/**
+ * 18. Blur Background — segment the subject with the border flood-fill
+ * background extractor, blur the original frame, and composite the sharp
+ * subject back on top (portrait / bokeh effect). Works best when the
+ * background is reasonably uniform, like the remove-background tool.
+ */
+async function blurBackground(input, { blurRadius = 12, tolerance = 30 } = {}) {
+  const radius = Math.max(1, Math.min(40, parseFloat(blurRadius) || 12));
+
+  const cutout = await removeBackground(input, { tolerance });
+  const blurredBase = await getSharp(input).blur(radius).png().toBuffer();
+
+  return sharp(blurredBase)
+    .composite([{ input: cutout, blend: 'over' }])
+    .png()
+    .toBuffer();
+}
+
+/**
+ * 19. Inpaint Region — fill a rectangular region by diffusion from the
+ * surrounding pixels (layer-by-layer neighbour averaging, then smoothing
+ * passes). Genuine classic inpainting: works well for watermarks, logos
+ * and small objects over textured or gradient backgrounds. The region is
+ * specified in percent of the image dimensions (x/y from the top-left).
+ */
+async function inpaintRegion(input, { x = 40, y = 40, width = 20, height = 20 } = {}) {
+  const { data, info } = await getSharp(input)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const W = info.width;
+  const H = info.height;
+  const C = info.channels;
+
+  const clampPct = (v, dflt) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : dflt;
+  };
+  const rx = Math.floor((clampPct(x, 40) / 100) * W);
+  const ry = Math.floor((clampPct(y, 40) / 100) * H);
+  const rw = Math.max(1, Math.min(W - rx, Math.round((clampPct(width, 20) / 100) * W)));
+  const rh = Math.max(1, Math.min(H - ry, Math.round((clampPct(height, 20) / 100) * H)));
+
+  if (rw <= 0 || rh <= 0 || rx >= W || ry >= H) {
+    throw new Error('Please provide a valid region inside the image to erase.');
+  }
+
+  const total = W * H;
+  const known = new Uint8Array(total).fill(1);
+  for (let yy = ry; yy < ry + rh; yy++) {
+    for (let xx = rx; xx < rx + rw; xx++) {
+      known[yy * W + xx] = 0;
+    }
+  }
+
+  // Diffusion fill: repeatedly fill unknown pixels that touch known pixels
+  // with the average of their known neighbours (expands inward layer by layer).
+  let remaining = rw * rh;
+  let guard = 0;
+  const maxPasses = Math.max(rw, rh) + 10;
+  while (remaining > 0 && guard < maxPasses) {
+    guard++;
+    const filledThisPass = [];
+    for (let yy = ry; yy < ry + rh; yy++) {
+      for (let xx = rx; xx < rx + rw; xx++) {
+        const idx = yy * W + xx;
+        if (known[idx]) continue;
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        const neighbours = [
+          [xx - 1, yy], [xx + 1, yy], [xx, yy - 1], [xx, yy + 1],
+        ];
+        for (const [nx, ny] of neighbours) {
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const nIdx = ny * W + nx;
+          if (!known[nIdx]) continue;
+          const d = nIdx * C;
+          rSum += data[d]; gSum += data[d + 1]; bSum += data[d + 2];
+          count++;
+        }
+        if (count > 0) {
+          const d = idx * C;
+          data[d] = Math.round(rSum / count);
+          data[d + 1] = Math.round(gSum / count);
+          data[d + 2] = Math.round(bSum / count);
+          data[d + 3] = 255;
+          filledThisPass.push(idx);
+        }
+      }
+    }
+    if (filledThisPass.length === 0) break;
+    for (const idx of filledThisPass) known[idx] = 1;
+    remaining -= filledThisPass.length;
+  }
+
+  // Smoothing passes over the filled region to blend seams
+  for (let pass = 0; pass < 3; pass++) {
+    const copy = Buffer.from(data);
+    for (let yy = ry; yy < ry + rh; yy++) {
+      for (let xx = rx; xx < rx + rw; xx++) {
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = xx + dx, ny = yy + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const d = (ny * W + nx) * C;
+            rSum += copy[d]; gSum += copy[d + 1]; bSum += copy[d + 2];
+            count++;
+          }
+        }
+        const d = (yy * W + xx) * C;
+        data[d] = Math.round(rSum / count);
+        data[d + 1] = Math.round(gSum / count);
+        data[d + 2] = Math.round(bSum / count);
+      }
+    }
+  }
+
+  return sharp(data, { raw: { width: W, height: H, channels: C } })
+    .png()
+    .toBuffer();
+}
+
+/**
+ * 20. Old Photo Enhancer — filter-based restoration: white-balance (channel
+ * mean equalisation to remove age yellowing), contrast normalisation,
+ * median denoise, and a finishing sharpen. (Not ML restoration.)
+ */
+async function enhanceOldPhoto(input, { strength = 1 } = {}) {
+  const s = Math.max(0.5, Math.min(2, parseFloat(strength) || 1));
+
+  // White balance: scale each channel so its mean matches the overall mean
+  const stats = await getSharp(input).stats();
+  const means = stats.channels.slice(0, 3).map((ch) => ch.mean || 128);
+  const avgMean = (means[0] + means[1] + means[2]) / 3;
+  const gains = means.map((m) => {
+    const g = m > 0 ? avgMean / m : 1;
+    // blend toward the full correction by strength
+    return 1 + (g - 1) * Math.min(1, s);
+  });
+
+  return getSharp(input)
+    .median(3)
+    .linear(gains, [0, 0, 0])
+    .normalize()
+    .sharpen({ sigma: 1.2 })
+    .toBuffer();
+}
+
 module.exports = {
   cropImage,
   resizeImage,
@@ -590,4 +803,10 @@ module.exports = {
   squareCrop,
   addNameDateToPhoto,
   removeMetadata,
+  unblurImage,
+  beautifyImage,
+  increaseResolution,
+  blurBackground,
+  inpaintRegion,
+  enhanceOldPhoto,
 };

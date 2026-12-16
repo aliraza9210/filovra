@@ -61,8 +61,8 @@ const defaultOrigins = [
   'http://127.0.0.1:5173',
   'http://localhost:4173',
   'http://127.0.0.1:4173',
-  'https://filovra.com',
-  'https://www.filovra.com',
+  'https://filovra.io',
+  'https://www.filovra.io',
 ];
 
 const allowedOrigins = [...new Set([...envOrigins, ...defaultOrigins])];
@@ -74,9 +74,9 @@ app.use(
       if (allowedOrigins.includes(origin)) return callback(null, true);
       try {
         const url = new URL(origin);
-        // Only allow standard web protocols and strict filovra.com or its subdomains
+        // Only allow standard web protocols and strict filovra.io or its subdomains
         if (url.protocol === 'https:' || url.protocol === 'http:') {
-          if (url.hostname === 'filovra.com' || url.hostname.endsWith('.filovra.com')) {
+          if (url.hostname === 'filovra.io' || url.hostname.endsWith('.filovra.io')) {
             return callback(null, true);
           }
         }

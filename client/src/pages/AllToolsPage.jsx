@@ -25,22 +25,18 @@ export default function AllToolsPage() {
   }, [query, activeCategory]);
 
   return (
-    <div className="min-h-screen pt-24 pb-20" style={{ background: 'var(--bg-primary)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="min-h-screen pt-24 pb-20 relative" style={{ background: 'var(--bg-primary)' }}>
+      <div className="hero-mesh" aria-hidden="true" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="mb-10"
         >
-          <span
-            className="inline-block text-xs font-bold uppercase tracking-widest mb-3 px-3.5 py-1 rounded-full shadow-sm"
-            style={{ background: 'var(--accent-lime-glow)', color: 'var(--accent-electric)', border: '1px solid var(--border-medium)' }}
-          >
-            Tool Directory
-          </span>
-          <h1 className="section-heading mb-3">All Tools</h1>
+          <span className="eyebrow mb-4">Tool directory</span>
+          <h1 className="section-heading mb-3">All tools</h1>
           <p className="text-base" style={{ color: 'var(--text-secondary)' }}>
             {TOOLS.length} tools for images, PDFs, and more — all in one place.
           </p>
